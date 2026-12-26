@@ -72,5 +72,11 @@ done
 
 run "installer (tools/fm1_install.py): FM-1 and SMK-37, install and the update-mode resume check the model" python3 tests/install_test.py
 
+if command -v node >/dev/null; then
+    run "web installer (web/): the packages at the top of the repository, a simulated FM-1" node tests/web_test.mjs
+else
+    echo "(no node: the web installer is not tested)"
+fi
+
 [ "$fail" = 0 ] && echo "ALL TESTS PASSED" || echo "SOME TESTS FAILED"
 exit "$fail"

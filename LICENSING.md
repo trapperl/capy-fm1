@@ -1,7 +1,8 @@
 # Licensing
 
 Capy is built on [Dinghy](https://github.com/zvenson/dinghy) (commit ea1b6bf): the app `firmware/src/capy.c`, `tests/scripts/tour.txt`,
-`README.md` and `docs/MANUAL.md` are Capy's own, GPL-3.0-only; everything else is Dinghy's, unchanged but for the names
+`README.md`, `docs/MANUAL.md`, `web/index.html`, `tools/make_site.py`, `tests/web_test.mjs` and
+`.github/workflows/pages.yml` are Capy's own, GPL-3.0-only; `web/fm1ota.js` and `web/fm1pkg.js` are Felucca's; everything else is Dinghy's, unchanged but for the names
 of the build outputs and the package identity. The tunes in `capy.c` are traditional melodies written out note by note.
 What follows is Dinghy's licensing text, which applies to all of it.
 
@@ -18,6 +19,7 @@ complete source under the same licence too.
 | The TRS MIDI IN `firmware/src/midi_uart.c` | Felucca's, as sloopDX carries it, with the ring read by content from Felucca [Salt] 0.9-salt14 by ChanceTheMaker (found by keremimo) |
 | The update loader's screen: `firmware/loader/ldr_screen.c`, `tests/ldr_screen_test.c` | Copyright (C) 2026 zvenson (from OberVave, the Firmware Hub's look); the idea, a loader that draws, its 5 x 7 letters and the order of things from [Skiff](https://github.com/illuminus5/skiff) by illuminus5, GPL-3.0 |
 | From OberVave: the storage (blobs, slots), `LCD_IDLE`, the SMK-37 wiring of `platform.c`, `store.h`, the pad event queue in `smk_input.h`, `tests/smk_flash_test.c`, `tests/run_tests.sh`, the CI workflow | Copyright (C) 2026 zvenson |
+| The web installer's updater: `web/fm1ota.js` (changed for Capy, see its head), `web/fm1pkg.js` | Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments, from [Felucca](https://github.com/hugelton/Felucca) (commit b8e9fde) |
 | The app `firmware/src/dinghy.c`, the wiring `platform.c`, the host mode `tests/`, the docs | zvenson |
 
 ## Third-party material

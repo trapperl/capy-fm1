@@ -1,0 +1,208 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Capy</title>
+<meta name="description" content="Install or update Capy or Dino on an M-VAVE FM-1 from the browser, over USB.">
+<style>
+  :root { color-scheme: dark; --ground: #12351b; --deep: #0b2411; --ink: #f4f1e6; --soft: #b9ccb4; --yuzu: #ffaa1e; --water: #2878c8; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--ground); color: var(--ink);
+         font: 17px/1.55 ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif; }
+  main, footer > div { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+  main { padding-block: clamp(28px, 6vw, 64px); }
+  h1 { font-size: clamp(34px, 7vw, 50px); line-height: 1.05; margin: 0 0 12px; text-wrap: balance; }
+  h2 { font-size: 20px; margin: 0 0 8px; }
+  p { margin: 0 0 14px; max-width: 65ch; }
+  a { color: inherit; }
+  fieldset { border: 0; margin: 28px 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  legend { padding: 0; margin-bottom: 10px; font-weight: 600; }
+  .pick { display: block; background: var(--deep); border-radius: 18px; padding: 12px; cursor: pointer; outline: 3px solid transparent; }
+  .pick:has(:checked) { outline-color: var(--yuzu); }
+  .pick:has(:focus-visible) { outline-color: var(--ink); }
+  .pick img { display: block; width: 100%; aspect-ratio: 1; border-radius: 10px; image-rendering: pixelated; background: #000; }
+  .pick span { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 600; }
+  .pick small { display: block; color: var(--soft); font-size: 14px; }
+  input[type=radio] { width: 20px; height: 20px; accent-color: var(--yuzu); margin: 0; flex: none; }
+  button { font: inherit; font-weight: 700; min-height: 52px; padding: 10px 28px; border: 0; border-radius: 26px;
+           background: var(--yuzu); color: #2a1a00; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  progress { display: block; width: 100%; height: 12px; margin: 20px 0 8px; accent-color: var(--water); }
+  progress[hidden] { display: none; }
+  #status { min-height: 3.1em; margin-top: 16px; font-weight: 600; }
+  #status.bad { color: #ffc2b0; }
+  .help { margin-top: 28px; }
+  details { border-top: 1px solid #ffffff2e; padding: 12px 0; }
+  summary { cursor: pointer; font-weight: 600; min-height: 28px; }
+  details > :not(summary) { margin-top: 10px; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; color: var(--soft); }
+  footer { background: var(--deep); color: var(--soft); font-size: 14px; padding: 24px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Install Capy on your FM-1</h1>
+  <p>Connect the FM-1 to this computer with a USB data cable and switch it on. It takes a minute or two, and
+    updating works the same way. Saved songs and game levels are kept when you go between Capy and Dino.</p>
+
+  <fieldset id="choice">
+    <legend>Which one?</legend>
+    <label class="pick"><img src="capy.png" alt="Capy's home screen: capybaras at their pond">
+      <span><input type="radio" name="fw" id="fw-capy" value="capy" checked> Capy</span><small>Capybaras and animals</small><small id="date-capy"></small></label>
+    <label class="pick"><img src="dino.png" alt="Dino's home screen: a diplodocus at a pond by a volcano">
+      <span><input type="radio" name="fw" id="fw-dino" value="dino"> Dino</span><small>The same, with dinosaurs</small><small id="date-dino"></small></label>
+  </fieldset>
+
+  <p>Installing firmware is at your own risk. Capy has been tried on very few FM-1s so far, and not yet over
+    M-VAVE's own firmware.</p>
+  <button id="go" disabled>Install Capy</button>
+  <progress id="bar" max="100" value="0" hidden></progress>
+  <p id="status" role="status">Loading…</p>
+
+  <div class="help">
+    <details>
+      <summary>The FM-1 is not found</summary>
+      <p>Some USB cables only charge: try another one. Close other programs that use the FM-1, such as a music
+        program or another browser tab. If the browser asked about MIDI devices and you said no, allow MIDI in the
+        site settings beside the address.</p>
+      <p>On Windows, if it worked before an install and not after: in Device Manager, under "Sound, video and game
+        controllers", uninstall the FM-1's entry, then choose Action, Scan for hardware changes.</p>
+    </details>
+    <details>
+      <summary>It stopped halfway, or won't start</summary>
+      <p>If the screen says UPDATE MODE, plug the cable in again and press Install again: it finishes the job.
+        Otherwise, hold OCT- while switching the FM-1 on. That is the USB rescue, and you can install from there.</p>
+      <p>The <a href="https://github.com/trapperl/capy-fm1/blob/main/docs/MANUAL.md#if-it-goes-wrong">manual</a> has
+        the rest, including how to go back to M-VAVE's firmware.</p>
+    </details>
+    <details>
+      <summary>Install a file from this computer</summary>
+      <p>For a build of your own, or an older version. It has to be an FM-1 package (.fwsc) of the Felucca family.</p>
+      <input type="file" id="file" accept=".fwsc">
+    </details>
+    <details>
+      <summary>Details for a bug report</summary>
+      <pre id="log"></pre>
+    </details>
+  </div>
+</main>
+<footer><div>
+  Free software, GPL-3.0, without warranty. <a href="https://github.com/trapperl/capy-fm1">Source and manual</a>.
+  The updater is from <a href="https://github.com/hugelton/Felucca">Felucca</a> by Leo Kuroshita, Hügelton Instruments.
+  M-VAVE and FM-1 are trademarks of their owners; Capy is independent of them.
+</div></footer>
+<script type="module">
+import { Updater } from "./fm1ota.js";
+import { Package, logicalImage, sha256hex } from "./fm1pkg.js";
+
+const $ = (id) => document.getElementById(id);
+const UNPLUG = " Unplug the USB cable, plug it in again and press Install again.";
+const ERRORS = {
+  denied: "The browser was not allowed to use MIDI. Allow MIDI in the site settings beside the address, then press Install again.",
+  notfound: "FM-1 not found. Is it switched on, with a USB cable that carries data? Close other programs that use it, then press Install again.",
+  model: "The device that answered is not an FM-1. Nothing was written.",
+  foreign: "The FM-1 is in the middle of another firmware's update. Finish that one with its own updater first. Nothing was written.",
+  unchanged: "The FM-1 stopped answering before anything was written. It still has its old firmware." + UNPLUG,
+  noloader: "The FM-1 did not come up in update mode." + UNPLUG,
+  lost: "The connection was lost while writing. The FM-1 waits in update mode." + UNPLUG,
+  stopped: "The FM-1 stopped answering while writing." + UNPLUG,
+  badreq: "The FM-1 asked for something that is not in this package." + UNPLUG,
+  noreturn: "The firmware was written, but the FM-1 has not come back. Switch it off and on: if it starts, all is well.",
+  mismatch: "The firmware was written, but the FM-1 reports another version: ",
+};
+const LOADER_MARK = "FELUCCA-LOADER-1";
+let list = [], own = null, busy = false;
+
+const say = (text, bad = false) => { $("status").textContent = text; $("status").classList.toggle("bad", bad); };
+const log = (text) => { $("log").textContent += text + "\n"; };
+const chosen = () => own || list.find((f) => f.id === document.querySelector("[name=fw]:checked").value);
+function show() {
+  const f = chosen();
+  $("go").textContent = f ? `Install ${f.name}` : "Install";
+  $("go").disabled = busy || !f || !navigator.requestMIDIAccess;
+  $("choice").disabled = $("file").disabled = busy;
+}
+
+function readPackage(bytes) {               // -> { image, product }, or an error: nothing damaged or foreign gets out
+  const pkg = new Package(bytes);           // (checks the header, the file list and the firmware's CRC)
+  if (!pkg.product.startsWith("FM-1_")) throw new Error(`it is for ${pkg.product}, not the FM-1`);
+  if (!new TextDecoder("latin1").decode(bytes).includes(LOADER_MARK)) throw new Error("it has no Felucca update loader");
+  return { image: logicalImage(bytes), product: pkg.product };
+}
+
+async function getPackage(f) {
+  if (f.bytes) return readPackage(f.bytes);
+  const r = await fetch(`${f.file}?${f.sha256.slice(0, 12)}`);   // (a new version is never a cached old one)
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  if (await sha256hex(bytes) !== f.sha256) throw new Error("the download is damaged, reload the page");
+  return readPackage(bytes);
+}
+
+function step(kind, arg) {
+  if (kind !== "check" && kind !== "write") log(`${kind} ${arg ?? ""}`);
+  const bar = $("bar");
+  if (kind === "start") say("Checking. Leave the cable in.");
+  if (kind === "loader") say("Switching the FM-1 to update mode.");
+  if (kind === "write") { bar.value = arg; say(`Writing, ${arg}%. Leave the cable in and keep this tab in front.`); }
+  if (kind === "reboot") say("Written. The FM-1 is restarting.");
+}
+
+$("go").addEventListener("click", async () => {
+  const f = chosen();
+  let lock = null;
+  busy = true; show();
+  $("bar").value = 0; $("bar").hidden = false;
+  say("Looking for the FM-1.");
+  try {
+    let pkg, midi;
+    try { midi = await navigator.requestMIDIAccess({ sysex: true }); }
+    catch (e) { throw Object.assign(new Error(String(e)), { code: "denied" }); }
+    try { pkg = await getPackage(f); }
+    catch (e) { throw new Error(`Cannot use ${f.name}: ${e.message}. Nothing was written.`); }
+    lock = await navigator.wakeLock?.request("screen").catch(() => null);
+    log(`${f.name} ${pkg.product}; ports: ${[...midi.inputs.values()].map((p) => p.name).join(", ") || "none"}`);
+    await new Updater(midi, log).install(pkg.image, pkg.product, step);
+    $("bar").value = 100;
+    say(`Done. The FM-1 now runs ${f.name}.`);
+  } catch (e) {
+    log(String(e));
+    say(ERRORS[e.code] ? ERRORS[e.code] + (e.code === "mismatch" ? e.detail : "") : e.message, true);
+  }
+  lock?.release();
+  busy = false; show();
+});
+
+document.querySelectorAll("[name=fw]").forEach((r) => r.addEventListener("change", () => { own = null; $("file").value = ""; show(); }));
+$("file").addEventListener("change", async () => {
+  const file = $("file").files[0];
+  own = null;
+  if (file) {
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const { product } = readPackage(bytes);
+      own = { name: file.name, bytes };
+      say(`${file.name} is a good package (${product}).`);
+    } catch (e) { $("file").value = ""; say(`Cannot use ${file.name}: ${e.message}.`, true); }
+  }
+  show();
+});
+window.addEventListener("beforeunload", (e) => { if (busy) e.preventDefault(); });
+
+try {
+  const r = await fetch("firmware.json", { cache: "no-cache" });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  list = await r.json();
+  for (const f of list) {
+    if (f.date) $(`date-${f.id}`).textContent = "Updated " + new Date(f.date + "T12:00").toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
+  }
+  if (navigator.requestMIDIAccess) say("");
+  else say("This browser cannot reach the FM-1. Open this page in Chrome or Edge on a computer.", true);
+} catch (e) { say(`Could not load the firmware list (${e.message}). Reload the page.`, true); }
+show();
+</script>
+</body>
+</html>

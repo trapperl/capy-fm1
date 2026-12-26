@@ -1,0 +1,39 @@
+# The web installer: web/ and the packages at the top of the repository, on GitHub Pages.
+# Needs Settings > Pages > Source: "GitHub Actions" once. Pushing a new capy.fwsc or dino.fwsc to main publishes it.
+name: web installer
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', '*.fwsc', 'docs/*-hello.png', 'tools/make_site.py', 'tools/fm1_install.py',
+            'tests/web_test.mjs', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # (the page shows the day each package was committed)
+      - run: python3 tools/make_site.py
+      - name: The installer against a simulated FM-1
+        run: node tests/web_test.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/site
+      - id: deploy
+        uses: actions/deploy-pages@v4

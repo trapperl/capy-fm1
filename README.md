@@ -43,6 +43,13 @@ three levels gained in the games, another baby moves into the pond, up to five.
 Installing firmware is at your own risk. So far Capy has been installed on one FM-1, from Windows, over another
 community firmware. Installing it over M-VAVE's own firmware has not been tried yet.
 
+**From the browser:** open **[trapperl.github.io/capy-fm1](https://trapperl.github.io/capy-fm1/)** in Chrome or Edge on a computer, connect
+the FM-1 with a USB **data** cable, switch it on, and press Install. Allow MIDI when the browser asks. Don't unplug
+the FM-1 while it writes. After a minute or two it restarts and shows Capy's pond. Updating to a newer version is
+the same again.
+
+**Without the browser,** with Python:
+
 1. Download this repository as a [ZIP file](https://github.com/trapperl/capy-fm1/archive/refs/heads/main.zip) and
    unpack it. You get a folder `capy-fm1-main` with the firmware, `capy.fwsc`, and its installer inside.
 2. Install [Python 3](https://www.python.org/downloads/). On Windows, tick "Add python.exe to PATH" in its
@@ -129,7 +136,7 @@ the nine games are the same. What differs is what is drawn and what the twelve c
 <img src="docs/dino-find.png" width="160" alt="FIND IT, with the diplodocus beside the name">
 </p>
 
-Install it the same way, with `dino.fwsc` in place of `capy.fwsc`. The two share what they save, so the games'
+Install it the same way: pick Dino on the web page, or use `dino.fwsc` in place of `capy.fwsc`. The two share what they save, so the games'
 levels and the four songs are kept when one is installed over the other.
 
 ## Changing Capy

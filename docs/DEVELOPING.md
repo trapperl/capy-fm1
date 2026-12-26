@@ -28,6 +28,23 @@ tools below runs them on that build.
 The result is `build/capy.fwsc`. Install it as the README describes, with `build/capy.fwsc` in place of
 `capy.fwsc`. The `capy.fwsc` at the top of the repository is the package built from the code beside it.
 
+The [web installer](https://trapperl.github.io/capy-fm1/) can install it too: "Install a file from this computer".
+
+## The web installer
+
+[web/](../web) is the page, [tools/make_site.py](../tools/make_site.py) puts it together with the two packages at the
+top of the repository, and [pages.yml](../.github/workflows/pages.yml) publishes it on GitHub Pages. To give everyone
+a new version, build it, copy `build/capy.fwsc` and `build/dino.fwsc` to the top of the repository, and push to
+`main`. To try the page here:
+
+```sh
+python3 tools/make_site.py
+python3 -m http.server -d build/site
+```
+
+Then open <http://localhost:8000> in Chrome or Edge. `node tests/web_test.mjs` runs its updater against a simulated
+FM-1.
+
 ## Test a change without an FM-1
 
 There is no way to play Capy on a computer. There is a test tool: it compiles `capy.c` for the computer, feeds it a
