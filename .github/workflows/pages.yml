@@ -1,5 +1,5 @@
 # The web installer: web/ and the packages at the top of the repository, on GitHub Pages.
-# Needs Settings > Pages > Source: "GitHub Actions" once. Pushing a new capy.fwsc or dino.fwsc to main publishes it.
+# Needs Settings > Pages > Source: "GitHub Actions" once. Pushing a new capy.fwsc, dino.fwsc or robo.fwsc to main publishes it.
 name: web installer
 
 on:

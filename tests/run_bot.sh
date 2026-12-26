@@ -10,6 +10,7 @@ mkdir -p build/host/bot
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 D=; [ "${THEME:-capy}" = dino ] && D=-DDINO=1    # (THEME=dino: the dinosaurs)
+[ "${THEME:-capy}" = robo ] && D=-DROBO=1    # (THEME=robo: the robots)
 cc -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -Wall -Wno-unused-function -DDINGHY_HOST -DAPP_VER='"bot"' $D -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host/bot/bot tests/bot.c
 bad=0
 cc -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -Wall -Wno-unused-function -DDINGHY_HOST -DAPP_VER='"test"' $D -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host/bot/clear tests/clear_test.c

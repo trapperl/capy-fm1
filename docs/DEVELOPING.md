@@ -22,8 +22,8 @@ git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 \
 ```
 
 `./build.sh --theme dino` builds the dinosaurs instead, as `build/dino.fwsc`: the same `capy.c` compiled with
-`-DDINO=1`, which swaps the pictures and the twelve calls and nothing else. `THEME=dino` in front of the two test
-tools below runs them on that build.
+`-DDINO=1`, which swaps the pictures and the twelve calls and nothing else. `--theme robo` does the same with robots
+(`-DROBO=1`, `build/robo.fwsc`). `THEME=dino` or `THEME=robo` in front of the two test tools below runs them on that build.
 
 The result is `build/capy.fwsc`. Install it as the README describes, with `build/capy.fwsc` in place of
 `capy.fwsc`. The `capy.fwsc` at the top of the repository is the package built from the code beside it.
@@ -32,13 +32,14 @@ The [web installer](https://trapperl.github.io/capy-fm1/) can install it too: "I
 
 ## The web installer
 
-[web/](../web) is the page, [tools/make_site.py](../tools/make_site.py) puts it together with the two packages at the
+[web/](../web) is the page, [tools/make_site.py](../tools/make_site.py) puts it together with the three packages at the
 top of the repository, and [pages.yml](../.github/workflows/pages.yml) publishes it on GitHub Pages. To give everyone
-a new version, build it with the next number, put both packages at the top of the repository, and push to `main`:
+a new version, build it with the next number, put all three packages at the top of the repository, and push to `main`:
 
 ```sh
-./build.sh --release 0.5 && cp build/capy-0.5.fwsc capy.fwsc
-./build.sh --theme dino --release 0.5 && cp build/dino-0.5.fwsc dino.fwsc
+./build.sh --release 0.8 && cp build/capy-0.8.fwsc capy.fwsc
+./build.sh --theme dino --release 0.8 && cp build/dino-0.8.fwsc dino.fwsc
+./build.sh --theme robo --release 0.8 && cp build/robo-0.8.fwsc robo.fwsc
 ```
 
 If a control does something else now, change its words in

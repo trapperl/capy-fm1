@@ -46,6 +46,7 @@ jobs:
           BOARD=smk37 MODEL=elite sh build.sh
           BOARD=smk37 MODEL=mke sh build.sh
           sh build.sh --theme dino
+          sh build.sh --theme robo
           sh build.sh
 
       - name: Host tests
@@ -59,9 +60,10 @@ jobs:
           BOARD=smk37 MODEL=elite sh build.sh --release "$V"
           BOARD=smk37 MODEL=mke sh build.sh --release "$V"
           sh build.sh --theme dino --release "$V"
+          sh build.sh --theme robo --release "$V"
           sh build.sh --release "$V"
-          ls -l build/capy-"$V"*.fwsc build/dino-"$V"*.fwsc
-          (cd build && sha256sum capy-"$V"*.fwsc dino-"$V"*.fwsc > SHA256SUMS)
+          ls -l build/capy-"$V"*.fwsc build/dino-"$V"*.fwsc build/robo-"$V"*.fwsc
+          (cd build && sha256sum capy-"$V"*.fwsc dino-"$V"*.fwsc robo-"$V"*.fwsc > SHA256SUMS)
 
       - uses: actions/upload-artifact@v4
         with:
@@ -69,6 +71,7 @@ jobs:
           path: |
             build/capy*.fwsc
             build/dino*.fwsc
+            build/robo*.fwsc
           if-no-files-found: error
 
       - name: Attest the packages (tags only)
@@ -78,6 +81,7 @@ jobs:
           subject-path: |
             build/capy-[0-9]*.fwsc
             build/dino-[0-9]*.fwsc
+            build/robo-[0-9]*.fwsc
 
       # (the release builds only, not the dev ones: capy-smk37.fwsc – no comment inside the block below: it would be part of the pattern)
       - name: Release (tags only)
@@ -87,5 +91,6 @@ jobs:
           files: |
             build/capy-[0-9]*.fwsc
             build/dino-[0-9]*.fwsc
+            build/robo-[0-9]*.fwsc
             build/SHA256SUMS
           generate_release_notes: true

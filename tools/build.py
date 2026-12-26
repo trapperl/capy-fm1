@@ -62,7 +62,7 @@ DATA_FAMILY = "CAPY"              # the SMK store's owner tag (store.h): 1..7 of
 SCREEN_NAME = "CAPY"              # the update loader's screen (FM-1, ldr_screen.c): the name and its colour (RGB565)
 SCREEN_COLOUR = 0x7FEA              # green, #78FF50
 PRODUCT = "FM-1_960"                # Dinghy: 99N (OUR_LOADER in the installer wants FM-1_9NN). Your fork: pick your own
-THEME_DEFS = []                     # --theme dino: -DDINO=1 (capy.c)
+THEME_DEFS = []                     # --theme dino: -DDINO=1, robo: -DROBO=1 (capy.c)
 VERSION = None                      # APP_VER for release builds
 
 
@@ -305,8 +305,8 @@ def main():
                     help="target board: fm1 (default) or smk37 (default: $BOARD, else fm1)")
     ap.add_argument("--model", choices=sorted(MODELS), default=None,
                     help="smk37: the model name, pro (default), elite or mke (default: $MODEL, else pro)")
-    ap.add_argument("--theme", choices=["capy", "dino"], default=None,
-                    help="capy (default) or dino: the same firmware with dinosaurs, as dino*.fwsc (default: $THEME, else capy)")
+    ap.add_argument("--theme", choices=["capy", "dino", "robo"], default=None,
+                    help="capy (default), dino or robo: the same firmware with dinosaurs or robots, as dino*.fwsc or robo*.fwsc (default: $THEME, else capy)")
     ap.add_argument("--sdk", type=Path, help="JieLi AC79 SDK checkout (default: $AC79_SDK)")
     a = ap.parse_args()
     BOARD = (a.board or os.environ.get("BOARD") or "fm1").lower().replace("-", "")
@@ -324,11 +324,11 @@ def main():
         suffix += "-" + model
     PRODUCT = BOARD_PREFIX[BOARD] + "0"
     theme = (a.theme or os.environ.get("THEME") or "capy").lower()
-    if theme not in ("capy", "dino"):
-        raise SystemExit(f"THEME={theme}: use capy or dino")
-    if theme == "dino":
-        SCREEN_NAME = "DINO"
-        THEME_DEFS = ["-DDINO=1"]
+    if theme not in ("capy", "dino", "robo"):
+        raise SystemExit(f"THEME={theme}: use capy, dino or robo")
+    if theme != "capy":
+        SCREEN_NAME = theme.upper()
+        THEME_DEFS = [f"-D{SCREEN_NAME}=1"]
     name = f"{theme}{suffix}.fwsc"
     if a.release:                   # one digit each: the identity has room for two (X.Y; a .Z only in the text)
         m = re.fullmatch(r"(\d)\.(\d)(\.\d)?(-[A-Za-z0-9]+)?", a.release)

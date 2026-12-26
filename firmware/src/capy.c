@@ -35,15 +35,27 @@
  * Integers only: no float, no 64-bit division (docs/RULES.md). tests/host.c runs this file on a computer. */
 /* -DDINO=1: the same instrument and the same games with dinosaurs (./build.sh --theme dino). Only what is drawn and
  * what the twelve calls are differs: a diplodocus for the capybara, twelve dinosaurs for the animals, a berry for
- * the yuzu, a pterosaur for the wren, a volcano behind the pond. What was saved loads in either. */
+ * the yuzu, a pterosaur for the wren, a volcano behind the pond. -DROBO=1 (--theme robo): the same again with robots:
+ * a battery for the yuzu, a drone for the wren, a radio tower for the tree, a city behind the pool, shooting stars for
+ * the fireflies and sparks for the snow. What was saved loads in all three. */
 #ifdef DINO
 #define APP_NAME "DINO"
 #define TREAT "A BERRY FOR HER!"
+#elif defined(ROBO)
+#define APP_NAME "ROBO"
+#define TREAT "BATTERY FULL!"
 #else
 #define APP_NAME "CAPY"
 #define TREAT "A YUZU FOR HER!"
 #endif
 #define STORE_MAGIC 0x4E455257u                 /* never another firmware's data (unchanged since the first builds, so what was saved still loads) */
+#ifdef ROBO
+#define NEW_NIGHT "STARS FALL! LOOK AT HOME"
+#define NEW_SNOW "SPARKS! LOOK AT HOME"
+#else
+#define NEW_NIGHT "FIREFLIES! LOOK AT HOME"
+#define NEW_SNOW "SNOW! SEE IT AT HOME"
+#endif
 static void app_idle(void);
 #define LCD_IDLE app_idle                       /* while the screen's DMA runs: the clock and MIDI */
 #include "platform.c"
@@ -87,6 +99,8 @@ static const patch_t PATCH[NPATCH] = {
     {"DRUMS",   RGB(255, 90, 60),     0,  256,  0,    0,   0,  3043486, 0,   0,     0,   0,   0,  0,  0},
 #ifdef DINO
     {"DINOS",   RGB(150, 230, 90),    0,  256,  0,    0,   0,  3043486, 0,   0,     0,   0,   0,  0,  0},
+#elif defined(ROBO)
+    {"ROBOTS",  RGB(90, 210, 240),    0,  256,  0,    0,   0,  3043486, 0,   0,     0,   0,   0,  0,  0},
 #else
     {"ANIMALS", RGB(150, 230, 90),    0,  256,  0,    0,   0,  3043486, 0,   0,     0,   0,   0,  0,  0},
 #endif
@@ -247,6 +261,101 @@ static int animal_at(uint32_t kind, int32_t ms, acall_t *c)   /* the call at ms;
         f = ms < 550 ? lin(ms, 0, 200, 185, 196) : lin(ms, 550, 700, 196, 262);
         c->f = 2 * f; c->ratio_q8 = 128; c->fb = 80; peak = 15000;
         c->idx = lin(ms, 0, 1300, 260, 420);
+        break;
+#elif defined(ROBO)
+    case 0:                                     /* C, the drill bot: the motor runs up, bites, and runs down */
+        if (ms >= 1050) return 0;
+        e = syl(ms, 0, 1050, 40, 250);
+        f = ms < 300 ? lin(ms, 0, 300, 120, 420) : ms < 750 ? 330 + (ms / 50 & 1) * 25 : lin(ms, 750, 1050, 340, 110);
+        c->f = 2 * f; c->ratio_q8 = 128; c->idx = 1100; c->fb = 250; peak = 10000;
+        if (ms > 300 && ms < 750) { c->nz = 3500; if (ms % 30 >= 15) e = (e * 170) >> 8; }
+        break;
+    case 1:                                     /* C#, the zap bot: "pew, pew-pew" */
+        if (ms >= 620) return 0;
+        e = syl(ms, 0, 200, 3, 120) + syl(ms, 280, 420, 3, 90) + syl(ms, 440, 620, 3, 120);
+        k = ms < 280 ? ms : ms < 440 ? ms - 280 : ms - 440;
+        c->f = k < 60 ? lin(k, 0, 60, 3000, 1400) : lin(k, 60, 200, 1400, 350);
+        c->idx = 300; c->fb = 100; peak = 9500;
+        break;
+    case 2:                                     /* D, the clock bot: "tick, tock, tick, tock", and a ding */
+        if (ms >= 1500) return 0;
+        if (ms < 800) {
+            k = ms % 200;
+            e = syl(k, 0, 45, 1, 40);
+            c->f = ms / 200 & 1 ? 900 : 1300; c->idx = 500; c->nz = k < 8 ? 5000 : 0; peak = 13000;
+            break;
+        }
+        e = syl(ms, 800, 1500, 2, 690);
+        c->f = 1568; c->ratio_q8 = 896; c->idx = lin(ms, 800, 1300, 260, 20); peak = 10000;
+        break;
+    case 3:                                     /* D#, the drone: its rotors hum, up and away */
+        if (ms >= 1000) return 0;
+        e = syl(ms, 0, 1000, 150, 400);
+        w = sine((uint32_t)ms * 22u * 4294967u);
+        e = (e * (190 + ((w * 60) >> 15))) >> 8;
+        c->f = lin(ms, 0, 400, 210, 300) + lin(ms, 550, 1000, 0, 130);
+        c->idx = 750; c->fb = 200; peak = 11000;
+        break;
+    case 4:                                     /* E, the rover: "bip bip boop bip", far away on Mars */
+        if (ms >= 640) return 0;
+        e = syl(ms, 0, 90, 4, 20) + syl(ms, 130, 220, 4, 20) + syl(ms, 260, 430, 4, 30) + syl(ms, 480, 640, 4, 60);
+        c->f = ms < 130 ? 1175 : ms < 260 ? 1568 : ms < 480 ? 784 : 2093;
+        c->idx = 120; peak = 9000;
+        break;
+    case 5:                                     /* F, the steam bot: "chuff, chuff, chuff", and its whistle */
+        if (ms >= 1350) return 0;
+        if (ms < 660) {
+            k = ms % 220;
+            e = syl(k, 0, 170, 12, 130);
+            c->f = 140; c->nz = 14000; c->idx = 300; peak = 9000;
+            break;
+        }
+        e = syl(ms, 660, 1350, 60, 200);
+        c->f = lin(ms, 660, 760, 700, 880) - lin(ms, 1150, 1350, 0, 140); c->ratio_q8 = 320; c->idx = 260; c->nz = 1800; peak = 9500;
+        break;
+    case 6:                                     /* F#, the siren bot: "wee-oo wee-oo" */
+        if (ms >= 1200) return 0;
+        e = syl(ms, 0, 1200, 20, 150);
+        k = ms % 600;
+        c->f = k < 300 ? lin(k, 0, 60, 620, 930) : lin(k, 300, 360, 930, 620);
+        c->idx = 350; peak = 9000;
+        break;
+    case 7:                                     /* G, the dance bot: "boop-boop, ba-boop", a step of its own */
+        if (ms >= 860) return 0;
+        e = syl(ms, 0, 130, 4, 60) + syl(ms, 200, 330, 4, 60) + syl(ms, 400, 470, 4, 40) + syl(ms, 500, 570, 4, 40) + syl(ms, 600, 860, 4, 160);
+        c->f = ms < 200 ? 392 : ms < 400 ? 523 : ms < 500 ? 587 : ms < 600 ? 659 : 784;
+        c->idx = 650; c->fb = 120; peak = 11000;
+        break;
+    case 8:                                     /* G#, the vacuum bot: it starts, sucks, "shlup" */
+        if (ms >= 1150) return 0;
+        e = syl(ms, 0, 1150, 120, 60);
+        f = ms < 800 ? lin(ms, 0, 450, 160, 520) : lin(ms, 800, 1100, 520, 1500);
+        c->f = f; c->idx = 500; c->fb = 150; c->nz = lin(ms, 0, 450, 1500, 7000); peak = 9000;
+        break;
+    case 9:                                     /* A, the spring bot: "boi-oi-oing" */
+        if (ms >= 950) return 0;
+        e = syl(ms, 0, 950, 3, 800);
+        w = sine((uint32_t)ms * 11u * 4294967u);
+        f = lin(ms, 0, 950, 260, 420);
+        c->f = f + ((w * lin(ms, 0, 950, 130, 20)) >> 15); c->idx = lin(ms, 0, 950, 750, 150); peak = 13000;
+        break;
+    case 10:                                    /* A#, the toy bot: its key winds, click by click, and off it hops */
+        if (ms >= 1150) return 0;
+        if (ms < 520) {
+            k = ms % 65;
+            e = syl(k, 0, 22, 1, 18);
+            c->f = 1500 + ms; c->idx = 600; c->nz = 6000; peak = 8000;
+            break;
+        }
+        k = (ms - 520) % 158;
+        e = syl(k, 0, 110, 4, 60);
+        c->f = lin(k, 0, 110, 500, 760) + (ms - 520) / 158 % 2 * 150; c->idx = 200; peak = 10000;
+        break;
+    default:                                    /* B, Robo: "beep boop, bee-dee-boop?", a hello */
+        if (ms >= 900) return 0;
+        e = syl(ms, 0, 140, 6, 25) + syl(ms, 180, 340, 6, 30) + syl(ms, 430, 510, 6, 20) + syl(ms, 530, 610, 6, 20) + syl(ms, 630, 900, 6, 110);
+        c->f = ms < 180 ? 1047 : ms < 430 ? 698 : ms < 530 ? 1175 : ms < 630 ? 1397 : lin(ms, 630, 900, 880, 1400);
+        c->ratio_q8 = 512; c->idx = 280; peak = 9500;
         break;
 #else
     case 0:                                     /* C, the frog: "rib-bit", a rattle */
@@ -559,6 +668,9 @@ static void drum_hit(uint32_t note, uint32_t src)
 #ifdef DINO
 static const char *const ANIMAL_NAME[12] = {"T REX", "RAPTOR", "TRICERATOPS", "PTERANODON", "STEGOSAURUS", "ANKYLOSAUR",
                                             "SPINOSAURUS", "IGUANODON", "GALLIMIMUS", "BABY DINO", "TROODON", "DIPLODOCUS"};
+#elif defined(ROBO)
+static const char *const ANIMAL_NAME[12] = {"DRILL BOT", "ZAP BOT", "CLOCK BOT", "DRONE", "ROVER", "STEAM BOT", "SIREN BOT",
+                                            "DANCE BOT", "VACUUM BOT", "SPRING BOT", "TOY BOT", "ROBO"};
 #else
 static const char *const ANIMAL_NAME[12] = {"FROG", "CRICKET", "DUCK", "BEE", "BIRD", "COW", "DOG", "OWL", "SHEEP", "CAT",
                                             "CHICK", "CAPYBARA"};
@@ -1744,6 +1856,39 @@ static const char *const CAPY[20] = {
 #define CAPY_D RGB(48, 120, 60)
 #define CAPY_N RGB(30, 70, 40)
 #define C_YUZU RGB(235, 60, 50)                 /* (a berry) */
+#elif defined(ROBO)
+/* a robot on four legs, in the same places: n her screen, a red lamps, w y the panel, o g k a battery */
+static const char *const CAPY[20] = {
+    "........................",
+    "..............kkoooo..a.",
+    "..............kkoooog.d.",
+    "..............kkoooo..d.",
+    ".............bbbbbbbbbbb",
+    ".............bnnnnnnnnnb",
+    "............dbneennneenb",
+    "............dbneennneenb",
+    ".............bnnnmmmnnnb",
+    ".............bbbbbbbbbbb",
+    "a.bbbbbbbbbbbb.ddddd....",
+    "d.bbbbbbbbbbbbbbbbbbb...",
+    "ddbdbbbbbbbbbbbbbbbdb...",
+    "..bbbbbbbbbbwwwwwwbbb...",
+    "..bbbbbbbbbbwawywwbbb...",
+    "..bbbbbbbbbbwwwwwwbbb...",
+    "..bdbbbbbbbbbbbbbbbdb...",
+    "..ddddddddddddddddddd...",
+    "..bbb.bbb....bbb.bbb....",
+    "..ddd.ddd....ddd.ddd....",
+};
+#define CAPY_B RGB(120, 170, 215)
+#define CAPY_D RGB(66, 96, 140)
+#define CAPY_N RGB(16, 30, 54)
+#define CAPY_E RGB(90, 240, 255)                /* her eyes and her mouth are lights */
+#define CAPY_LID RGB(30, 80, 110)
+#define CAPY_M RGB(60, 150, 180)
+#define CAPY_OPEN RGB(90, 240, 255)
+#define C_LEAF RGB(215, 220, 230)
+#define C_YUZU RGB(255, 210, 50)                /* (a battery) */
 #else
 static const char *const CAPY[20] = {
     ".................g......",
@@ -1772,8 +1917,14 @@ static const char *const CAPY[20] = {
 #define CAPY_N RGB(60, 40, 30)
 #define C_YUZU RGB(255, 170, 30)
 #endif
-#define C_TITLE RGB(255, 170, 30)
+#ifndef CAPY_E
+#define CAPY_E C_BLACK
+#define CAPY_LID CAPY_D
+#define CAPY_M CAPY_D
+#define CAPY_OPEN RGB(60, 20, 20)
 #define C_LEAF RGB(70, 190, 70)
+#endif
+#define C_TITLE RGB(255, 170, 30)
 enum { CAPY_SING = 1, CAPY_BLINK = 2, CAPY_YUZU = 4, CAPY_UP = 8, CAPY_FLIP = 16, CAPY_STEP_A = 32, CAPY_STEP_B = 64 };   /* FLIP: she looks left; STEP: two feet off the ground */
 static void capy_px(int cv, int32_t x, int32_t y, int32_t s, uint16_t c)
 {
@@ -1789,13 +1940,14 @@ static void draw_capy(int cv, int32_t x, int32_t y, int32_t s, uint32_t f, uint3
             uint16_t col;
             if (ch == '.') continue;
             int32_t cx = f & CAPY_FLIP ? 23 - (int32_t)c : (int32_t)c;
-            if ((ch == 'o' || ch == 'g') && !(f & CAPY_YUZU)) continue;
+            if ((ch == 'o' || ch == 'g' || ch == 'k') && !(f & CAPY_YUZU)) continue;
             if (r >= 18u && f & CAPY_STEP_A && ((c >= 2u && c <= 4u) || (c >= 17u && c <= 19u))) continue;
             if (r >= 18u && f & CAPY_STEP_B && ((c >= 6u && c <= 8u) || (c >= 13u && c <= 15u))) continue;
             col = ch == 'b' ? CAPY_B : ch == 'd' ? CAPY_D : ch == 'n' ? CAPY_N : ch == 'w' ? RGB(205, 235, 150)
                 : ch == 'o' ? C_YUZU : ch == 'g' ? C_LEAF
-                : ch == 'e' ? (f & CAPY_BLINK ? CAPY_D : C_BLACK)
-                : f & CAPY_SING ? RGB(60, 20, 20) : CAPY_D;          /* m: the mouth, open when she sings */
+                : ch == 'e' ? (f & CAPY_BLINK ? CAPY_LID : CAPY_E)
+                : ch == 'a' ? RGB(250, 80, 70) : ch == 'y' ? RGB(80, 220, 110) : ch == 'k' ? RGB(70, 74, 84)
+                : f & CAPY_SING ? CAPY_OPEN : CAPY_M;          /* m: the mouth, open when she sings */
             capy_px(cv, x + cx * s, y + (int32_t)r * s - (f & CAPY_UP ? s : 0), s, col);
             if (ch == 'm' && f & CAPY_SING) capy_px(cv, x + cx * s, y + (int32_t)(r + 1u) * s - (f & CAPY_UP ? s : 0), s, col);
         }
@@ -1957,6 +2109,161 @@ static const char *const ANIMAL_PIC[11][12] = {
         ".....v..v.......",
         ".....v..v.......",
         "....vv.vv.......",
+    },
+#elif defined(ROBO)
+    {   /* drill bot */
+        "....rr..........",
+        "..eeeeee........",
+        ".eekeekee.......",
+        ".eeeeeeee..oo...",
+        ".eewwwwee..oGGo.",
+        "..eeeeee.oooGGGo",
+        ".oooooooooooGGGG",
+        ".oooyyoo..ooGGGo",
+        ".oooyyoo..oGGo..",
+        ".oooooooo..oo...",
+        ".kkkkkkkkk......",
+        "kekekekekek.....",
+    },
+    {   /* zap bot */
+        "...y......y.....",
+        "..yy.y..y.yy....",
+        "....y.vv.y......",
+        ".....vvvv.......",
+        "...vvvvvvvv.....",
+        "...vkkvvkkv...y.",
+        "...vkyvvkyv..yy.",
+        "...vvvvvvvv.yyyy",
+        "...vvwwwwvv..yy.",
+        "....vvvvvv..yy..",
+        "....vv..vv..y...",
+        "...vvv..vvv.....",
+    },
+    {   /* clock bot */
+        "...oo......oo...",
+        "..oooo.oo.oooo..",
+        "....oooooooo....",
+        "...oowwwwwwoo...",
+        "..oowwwkwwwwoo..",
+        "..owwwwkwwwwwo..",
+        "..owwwwkkkkwwo..",
+        "..owwwwwwwwwwo..",
+        "..oowwrwwrwwoo..",
+        "...oowwrrwwoo...",
+        "....oooooooo....",
+        "...oo......oo...",
+    },
+    {   /* drone */
+        "cccccc....cccccc",
+        "...e........e...",
+        "...eeeeeeeeee...",
+        "....tttttttt....",
+        "...tttttttttt...",
+        "...ttkkttkktt...",
+        "...ttkwttkwtt...",
+        "...tttttttttt...",
+        "....tttrrttt....",
+        ".....e....e.....",
+        "....ee....ee....",
+        "................",
+    },
+    {   /* rover */
+        "..eee...........",
+        "..ekce......r...",
+        "..eee.......e...",
+        "...e........e...",
+        "...e..cccccce...",
+        ".wwwwwwwwwwwwww.",
+        ".wwwowwowwowwww.",
+        ".wwwwwwwwwwwwww.",
+        "..e....e....e...",
+        ".kkk..kkk..kkk..",
+        ".kek..kek..kek..",
+        ".kkk..kkk..kkk..",
+    },
+    {   /* steam bot */
+        "..ww............",
+        ".wwww.ww........",
+        "..ww.www........",
+        ".....w..........",
+        "....BB...yyyy...",
+        "....BB..yykykyy.",
+        "....BB..yyyyyyy.",
+        "..bbbbbbbbbbbb..",
+        ".bbbrrrbbbbbbbb.",
+        ".bbbbbbbbbbbbbb.",
+        "..bbbbbbbbbbbb..",
+        "..BBB......BBB..",
+    },
+    {   /* siren bot */
+        ".y.....rr.....y.",
+        "..y...rrrr...y..",
+        ".....rrwrrr.....",
+        ".yy..rrwrrr..yy.",
+        ".....rrrrrr.....",
+        "...cccccccccc...",
+        "...ckkccccckk...",
+        "...cwkccccwkc...",
+        "...cccccccccc...",
+        "...cccwwwwccc...",
+        "....cccccccc....",
+        "....cc....cc....",
+    },
+    {   /* dance bot */
+        "..pppppppp......",
+        "..pkkppkkp....v.",
+        "..pkwppkwp...vv.",
+        "v.pppppppp...v..",
+        "vv.pwwwwp...vv..",
+        ".vv..vv....vv...",
+        "..vvvvvvvvvv....",
+        "....vyvcvv......",
+        "....vvvvvv......",
+        "....vv..vvv.....",
+        "...vv.....vv....",
+        "..ppp....ppp....",
+    },
+    {   /* vacuum bot */
+        ".............ee.",
+        "............ee..",
+        "...........ee...",
+        "..........ee....",
+        "....ttttttttt...",
+        "...ttwwttwwttt..",
+        "...ttwkttwkttt..",
+        "..ttttttttttttt.",
+        "..ttttttttttttt.",
+        ".GGGGGGGGGGGGGGG",
+        ".kkkkkkkkkkkkkkk",
+        "...ee.......ee..",
+    },
+    {   /* spring bot */
+        ".....r....r.....",
+        "......e..e......",
+        "....gggggggg....",
+        "....gkkggkkg....",
+        "....gkwggkwg....",
+        "....gggwwggg....",
+        "....gggggggg....",
+        ".....eeeeee.....",
+        "......eeeeee....",
+        ".....eeeeee.....",
+        "......eeeeee....",
+        "....GGGGGGGG....",
+    },
+    {   /* toy bot */
+        "......yyyy......",
+        "....rrrrrrrr....",
+        "....rwkrrwkr....",
+        "....rrrrrrrr....",
+        ".....rwwwwr..yy.",
+        "......eeee..y..y",
+        "...oooooooooy..y",
+        ".r.oocoogooo.yy.",
+        ".r.oooooooooe...",
+        ".r.ooooooooo....",
+        "....rr...rr.....",
+        "...rrr...rrr....",
     },
 #else
     {   /* frog */
@@ -2155,8 +2462,8 @@ static uint32_t babies(void) { uint32_t n = level_ups() / 3u; return 1u + (n > 4
 static void level_say(uint32_t had)             /* a level up: and what it brought to the pond, if anything */
 {
     uint32_t n = level_ups();
-    say(had < UPS_SNOW && n >= UPS_SNOW ? "SNOW! SEE IT AT HOME"
-        : had < UPS_NIGHT && n >= UPS_NIGHT ? "FIREFLIES! LOOK AT HOME"
+    say(had < UPS_SNOW && n >= UPS_SNOW ? NEW_SNOW
+        : had < UPS_NIGHT && n >= UPS_NIGHT ? NEW_NIGHT
         : n <= 14u && n / 3u > had / 3u ? "A NEW BABY! SEE IT AT HOME" : "LEVEL UP!");
 }
 static const int16_t SPOT[5][2] = {{128, 104}, {96, 170}, {182, 110}, {150, 184}, {46, 186}};   /* land, pond, land, pond, pond */
@@ -2166,9 +2473,23 @@ static const int16_t SPOT[5][2] = {{128, 104}, {96, 170}, {182, 110}, {150, 184}
  * the first baby is their actor, the others blink and bob as always. OCT- and OCT+ step through the scenes. */
 #define POND_Y 58
 #define POND_H 61                               /* a strip (the canvas holds 64 rows): three of them reach the bottom */
+#ifdef ROBO                                     /* a steel floor, and a pool of coolant */
+#define C_GRASS RGB(52, 58, 78)
+#define C_WATER RGB(20, 150, 150)
+#define C_RIPPLE RGB(110, 235, 215)
+#define SNOWED(s) RGB(52 + (s) * 6, 58 + (s) * 3, 78 - (s) * 2)   /* (the glow of the sparks) */
+#define N_GRASS RGB(26, 28, 44)
+#define N_WATER RGB(10, 74, 92)
+#define N_RIPPLE RGB(50, 140, 150)
+#else
 #define C_GRASS RGB(24, 70, 34)
 #define C_WATER RGB(40, 120, 200)
 #define C_RIPPLE RGB(110, 190, 240)
+#define SNOWED(s) RGB(24 + (s) * 11, 70 + (s) * 9, 34 + (s) * 12)
+#define N_GRASS RGB(14, 40, 30)
+#define N_WATER RGB(18, 56, 112)
+#define N_RIPPLE RGB(60, 104, 160)
+#endif
 enum { SC_CALM, SC_SPLASH, SC_RIDE, SC_WREN, SC_NAP, SC_BATH, SC_NIGHT, SC_SNOW, NSCENE };
 static const uint16_t SC_MS[NSCENE] = {5000, 9000, 8000, 8000, 8000, 9000, 10000, 10000};
 static uint32_t scene_step(uint32_t sc, uint32_t by)   /* the next scene, or (by NSCENE - 1) the one before, of those she has */
@@ -2199,7 +2520,12 @@ static uint32_t stepf(int32_t t) { return (t / 120) & 1 ? CAPY_STEP_A : CAPY_STE
 static void yuzu_at(int32_t x, int32_t y)
 {
     cv_rect(x, y, 8, 8, C_YUZU);
+#ifdef ROBO                                     /* (a battery, on its side) */
+    cv_rect(x, y, 3, 8, RGB(70, 74, 84));
+    cv_rect(x + 8, y + 3, 2, 2, C_LEAF);
+#else
     cv_rect(x + 2, y - 2, 2, 2, C_LEAF);
+#endif
 }
 static void drops(int32_t x, int32_t y, int32_t t, int32_t t0, int32_t n, int32_t spread, int32_t up)   /* water thrown up at t0 */
 {
@@ -2216,6 +2542,13 @@ static const char *const BIRD[2][6] = {
 };
 #define BIRD_COL(ch) (ch == 'c' ? RGB(240, 215, 170) : ch == 'e' ? C_BLACK : ch == 'y' ? RGB(245, 195, 60) \
                       : ch == 't' ? RGB(230, 60, 60) : ch == 'l' || ch == 'w' ? RGB(150, 80, 150) : RGB(200, 130, 210))
+#elif defined(ROBO)
+static const char *const BIRD[2][6] = {         /* (a small drone: w its rotors) */
+    {"www..www", ".l....l.", ".bbbbbb.", ".bebbeb.", "..bttb..", "..l..l.."},
+    {".w....w.", ".l....l.", ".bbbbbb.", ".bebbeb.", "..bttb..", "..l..l.."},
+};
+#define BIRD_COL(ch) (ch == 'w' ? RGB(200, 230, 245) : ch == 'e' ? C_BLACK : ch == 't' ? RGB(250, 80, 70) \
+                      : ch == 'l' ? RGB(120, 124, 136) : RGB(240, 150, 60))
 #else
 static const char *const BIRD[2][6] = {
     {"t...hh..", "tw.hheyy", ".bbbbb..", ".bbccc..", "..bcc...", "...l.l.."},
@@ -2240,6 +2573,31 @@ static void note_at(int32_t x, int32_t y)       /* a little note, as she sings *
     cv_rect(x + 4, y, 1, 9, C_WHITE);
     cv_rect(x + 5, y, 3, 2, C_WHITE);
 }
+#ifdef ROBO
+/* the radio tower on the far bank: a short mast at first, a little taller with every level gained, then with lamps on it */
+static void tree_at(int32_t x, int32_t y, int32_t ups, int32_t glow, uint32_t now)
+{
+    static const uint16_t LAMP[4] = {RGB(250, 80, 70), RGB(255, 210, 50), RGB(80, 220, 110), RGB(90, 210, 255)};
+    int32_t h = 16 + ups * 42 / 37, base = 5 + ups * 9 / 37, i, w, k, on = now / 500u & 1u;
+    for (i = 0; i < h; i += 2) {                /* two legs that meet at the top, and the struts between them */
+        w = base * (h - i) / h;
+        cv_rect(x - w - 1, y - i - 2, 2, 2, RGB(150, 158, 176));
+        cv_rect(x + w, y - i - 2, 2, 2, RGB(150, 158, 176));
+        if (i % 10 == 4) cv_rect(x - w, y - i - 2, 2 * w, 2, RGB(100, 108, 128));
+    }
+    cv_rect(x, y - h - 6, 1, 6, RGB(150, 158, 176));
+    cv_rect(x - 2, y - h - 9, 5, 4, on || glow ? LAMP[0] : RGB(110, 40, 40));
+    if (on)                                     /* it sends: short waves on both sides, more of them with the levels */
+        for (k = 0; k < 1 + ups / 13; k++) {
+            cv_rect(x - 8 - k * 5, y - h - 10 - k, 2, 6 + 2 * k, RGB(90, 210, 255));
+            cv_rect(x + 7 + k * 5, y - h - 10 - k, 2, 6 + 2 * k, RGB(90, 210, 255));
+        }
+    for (k = 0; k < 8 && k < ups / 4; k++) {    /* a lamp for every four levels, up the legs */
+        i = h * (k + 1) / 9; w = base * (h - i) / h;
+        cv_rect(k & 1 ? x + w - 1 : x - w - 2, y - i - 3, 4, 4, glow || (now / 300u + (uint32_t)k) % 4u ? LAMP[k & 3] : RGB(80, 86, 104));
+    }
+}
+#else
 /* the tree on the far bank: a sprout at first, a little taller with every level gained, then with yuzus on it */
 static void tree_at(int32_t x, int32_t y, int32_t ups, int32_t snow, uint32_t now)
 {
@@ -2255,6 +2613,7 @@ static void tree_at(int32_t x, int32_t y, int32_t ups, int32_t snow, uint32_t no
     for (k = 0; k < 8 && k < ups / 4; k++)      /* a yuzu for every four levels */
         cv_rect(x + FX[k] * q / 16 - 2, top + FY[k] * q / 16 - 2 + (now / 700u % 8u == (uint32_t)k), 5, 5, C_YUZU);
 }
+#endif
 static void pond_scene(uint32_t sc, int32_t t, uint32_t now, uint32_t n)   /* the picture at t of scene sc, into the canvas */
 {
     static uint8_t pw[61];                      /* the pond's half width, row by row */
@@ -2263,8 +2622,8 @@ static void pond_scene(uint32_t sc, int32_t t, uint32_t now, uint32_t n)   /* th
     int32_t dy, k, bx = SPOT[0][0], by = SPOT[0][1], my = 62, wet = 0;
     int32_t px = 0, py = 0, bird = 0, wing = 0, pflip = 0;
     int32_t ups = (int32_t)level_ups(), snow = sc == SC_SNOW ? ramp(0, 16, t, 500, 5000) - ramp(0, 16, t, 8800, 9900) : 0;   /* how white it is: 0..16 */
-    uint16_t grass = snow ? RGB(24 + snow * 11, 70 + snow * 9, 34 + snow * 12) : C_GRASS, water = C_WATER, ripple = C_RIPPLE;
-    if (sc == SC_NIGHT) { grass = RGB(14, 40, 30); water = RGB(18, 56, 112); ripple = RGB(60, 104, 160); }
+    uint16_t grass = snow ? SNOWED(snow) : C_GRASS, water = C_WATER, ripple = C_RIPPLE;
+    if (sc == SC_NIGHT) { grass = N_GRASS; water = N_WATER; ripple = N_RIPPLE; }
     if (!pw[30])
         for (dy = -30; dy <= 30; dy++) {
             int32_t w = 0, q = 900 - dy * dy;
@@ -2277,6 +2636,18 @@ static void pond_scene(uint32_t sc, int32_t t, uint32_t now, uint32_t n)   /* th
     for (k = 0; k < 3; k++) {
         uint32_t u = (now + (uint32_t)k * 1300u) % 3900u;
         cv_rect(201 + wave(now + (uint32_t)k * 500u, 2600, 3) + (int32_t)u / 400, 86 - (int32_t)u * 22 / 3900, 5, 5, RGB(88, 84, 96));
+    }
+#elif defined(ROBO)                             /* far off, a city: its windows go on and off */
+    {
+        static const uint8_t TX[5] = {112, 132, 152, 200, 220}, TW[5] = {16, 16, 14, 16, 20}, TH[5] = {22, 34, 18, 40, 26};
+        for (k = 0; k < 5; k++) {
+            int32_t c, r;
+            cv_rect(TX[k], 138 - TH[k], TW[k], TH[k], RGB(34, 38, 58));
+            for (r = 4; r < TH[k] - 3; r += 6)
+                for (c = 3; c < TW[k] - 2; c += 5)
+                    if ((uint32_t)(c * 7 + r * 5 + k * 3 + (int32_t)(now / 3000u)) % 5u < 2u)
+                        cv_rect(TX[k] + c, 138 - TH[k] + r, 2, 3, RGB(190, 160, 80));
+        }
     }
 #endif
     if (sc == SC_NIGHT) {                       /* the moon, and stars that twinkle */
@@ -2409,6 +2780,29 @@ static void pond_scene(uint32_t sc, int32_t t, uint32_t now, uint32_t n)   /* th
             int32_t u = t - 800 - k * 700;
             if (u > 0 && t < 5200) { u %= 2100; cv_text(108 + u * 18 / 2100, 74 - u * 16 / 2100, &FONT_S, "Z", C_TXT); }
         }
+#ifdef ROBO
+    if (sc == SC_NIGHT) {
+        int32_t x = ramp(-24, 250, t, 500, 9500), y = 90 - arc(16, t, 500, 9500);
+        for (k = 0; k < 6; k++) {               /* shooting stars, one after the other */
+            int32_t u = t - 700 - k * 1450, q, sx = 60 + k * 83 % 170, sy = 60 + k * 17 % 24;
+            if (u < 0 || u > 700) continue;
+            for (q = 0; q < 9; q++)
+                cv_rect(sx - u * 70 / 700 + q * 3, sy + u * 40 / 700 - q * 2, q ? 2 : 4, q ? 2 : 4, q < 3 ? C_WHITE : q < 6 ? RGB(150, 190, 240) : RGB(70, 90, 140));
+        }
+        cv_rect(x - 9, y + 1, 7, 5, RGB(60, 120, 220)); cv_rect(x + 7, y + 1, 7, 5, RGB(60, 120, 220));   /* a satellite goes over */
+        cv_rect(x - 2, y + 3, 9, 1, RGB(150, 158, 176)); cv_rect(x, y, 5, 7, RGB(220, 224, 232));
+        if (now / 300u & 1u) cv_rect(x + 1, y - 2, 2, 2, RGB(250, 80, 70));
+    }
+    if (sc == SC_SNOW)
+        for (k = 0; k < 40; k++) {              /* sparks of every colour rain down */
+            static const uint16_t SP[4] = {RGB(255, 210, 50), RGB(255, 130, 60), RGB(90, 230, 255), RGB(255, 120, 200)};
+            int32_t v = 34 + k % 5 * 9, y = 58 + (t * v / 1000 + k * 67) % 182, from = (y - 58) * 1000 / v, x = k * 53 % 236 + wave((uint32_t)t + (uint32_t)k * 400u, 2600, 5);
+            if (t < from || t > 9300) continue;
+            cv_rect(x, y, 2, 2, C_WHITE);
+            if ((now / 150u + (uint32_t)k) & 1u) { cv_rect(x - 2, y, 6, 2, SP[k & 3]); cv_rect(x, y - 2, 2, 6, SP[k & 3]); }
+            else cv_rect(x, y - 4, 2, 4, SP[k & 3]);
+        }
+#else
     if (sc == SC_NIGHT)
         for (k = 0; k < 14; k++) {              /* each wanders on its own way, and glows and fades */
             uint32_t a = now + (uint32_t)k * 1733u, g = a % 2400u;
@@ -2423,6 +2817,7 @@ static void pond_scene(uint32_t sc, int32_t t, uint32_t now, uint32_t n)   /* th
             if (t < from || t > 9300) continue;     /* (none is there before it can have fallen that far) */
             cv_rect(k * 53 % 238 + wave((uint32_t)t + (uint32_t)k * 400u, 2600, 5), y, 2 + (k % 3 == 0), 2 + (k % 3 == 0), C_WHITE);
         }
+#endif
     if (sc == SC_BATH)
         for (k = 0; k < 5; k++) {
             int32_t u = t - 600 - k * 1300;

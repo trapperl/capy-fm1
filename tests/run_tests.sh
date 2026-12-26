@@ -28,6 +28,9 @@ run "Capy: every game played to its top level, and random sessions (tests/run_bo
 run "Dino: the twelve dinosaurs (tests/scripts/animals.txt)" env THEME=dino sh tests/run_host.sh tests/scripts/animals.txt
 run "Dino: a tour of every button and knob (tests/scripts/tour.txt)" env THEME=dino sh tests/run_host.sh tests/scripts/tour.txt
 run "Dino: every game played to its top level, and random sessions (tests/run_bot.sh)" env THEME=dino sh tests/run_bot.sh
+run "Robo: the twelve robots (tests/scripts/animals.txt)" env THEME=robo sh tests/run_host.sh tests/scripts/animals.txt
+run "Robo: a tour of every button and knob (tests/scripts/tour.txt)" env THEME=robo sh tests/run_host.sh tests/scripts/tour.txt
+run "Robo: every game played to its top level, and random sessions (tests/run_bot.sh)" env THEME=robo sh tests/run_bot.sh
 run "FM-1 MIDI: USB, the TRS jack, a clock, the channel" sh tests/run_host.sh tests/scripts/midi.txt
 run "SMK-37: velocity, a pad, an outer key, the pitch wheel" env BOARD=smk37 sh tests/run_host.sh tests/scripts/smk37.txt
 

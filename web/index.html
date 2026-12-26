@@ -17,9 +17,9 @@
   h2 { margin: 0 0 8px; }
   p { margin: 0 0 14px; max-width: 65ch; }
   a { color: inherit; }
-  fieldset { border: 0; margin: 28px 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  fieldset { border: 0; margin: 28px 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2vw, 16px); }
   legend { padding: 0; margin-bottom: 10px; font-weight: 600; }
-  .pick { display: block; background: var(--deep); border-radius: 18px; padding: 12px; cursor: pointer; outline: 3px solid transparent; }
+  .pick { display: block; background: var(--deep); border-radius: 18px; padding: clamp(8px, 1.5vw, 12px); cursor: pointer; outline: 3px solid transparent; }
   .pick:has(:checked) { outline-color: var(--yuzu); }
   .pick:has(:focus-visible) { outline-color: var(--ink); }
   .pick img { display: block; width: 100%; aspect-ratio: 1; border-radius: 10px; image-rendering: pixelated; background: #000; }
@@ -59,6 +59,8 @@
       <span><input type="radio" name="fw" id="fw-capy" value="capy" checked> Capy</span><small>Capybaras and animals</small><small id="date-capy"></small></label>
     <label class="pick"><img src="dino.png" alt="Dino's home screen: a diplodocus at a pond by a volcano">
       <span><input type="radio" name="fw" id="fw-dino" value="dino"> Dino</span><small>The same, with dinosaurs</small><small id="date-dino"></small></label>
+    <label class="pick"><img src="robo.png" alt="Robo's home screen: robots at a pool of coolant by a radio tower">
+      <span><input type="radio" name="fw" id="fw-robo" value="robo"> Robo</span><small>The same, with robots</small><small id="date-robo"></small></label>
   </fieldset>
 
   <p>Installing firmware is at your own risk. It has been tried on very few FM-1s so far.</p>
@@ -95,7 +97,7 @@
 </main>
 <section id="controls">
   <h2>What the buttons do</h2>
-  <p>Dino is the same, with a diplodocus for the capybara. The
+  <p>Dino and Robo are the same, with a diplodocus or a robot for the capybara. The
     <a href="https://github.com/trapperl/capy-fm1/blob/main/docs/MANUAL.md">full instructions</a> have the games, the
     band and what to set before you hand it to a child.</p>
   <div class="scroll" tabindex="0" role="region" aria-label="Diagram of the controls">

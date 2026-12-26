@@ -78,7 +78,7 @@ async function run(dev, image, product = pk.capy.product) {
 }
 
 const pk = {};
-for (const name of ["capy", "dino"]) {
+for (const name of ["capy", "dino", "robo"]) {
   const raw = new Uint8Array(readFileSync(new URL(`../${name}.fwsc`, import.meta.url)));
   const p = new Package(raw);
   pk[name] = { raw, image: logicalImage(raw), product: p.product };

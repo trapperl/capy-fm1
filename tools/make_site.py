@@ -20,7 +20,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 import fm1_install  # noqa: E402
 import fm1pkg_make  # noqa: E402
 
-THEMES = [("capy", "Capy", "docs/screen-hello.png"), ("dino", "Dino", "docs/dino-hello.png")]
+THEMES = [("capy", "Capy", "docs/screen-hello.png"), ("dino", "Dino", "docs/dino-hello.png"),
+          ("robo", "Robo", "docs/robo-hello.png")]
 
 
 def built(name):

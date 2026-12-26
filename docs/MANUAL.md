@@ -2,7 +2,9 @@
 
 For the grown-up who hands it over. The child needs none of this.
 
-All of it holds for Dino (`dino.fwsc`) too: read diplodocus for capybara, DINOS for ANIMALS and berry for yuzu.
+All of it holds for Dino (`dino.fwsc`) too: read diplodocus for capybara, DINOS for ANIMALS and berry for yuzu. For
+Robo (`robo.fwsc`) read robot for capybara, ROBOTS for ANIMALS, battery for yuzu, radio tower for yuzu tree, drone for
+wren, shooting stars for fireflies and sparks for snow.
 
 ## Install
 

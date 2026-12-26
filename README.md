@@ -146,8 +146,29 @@ the ten games are the same. What differs is what is drawn and what the twelve ca
 <img src="docs/dino-find.png" width="160" alt="FIND IT, with the diplodocus beside the name">
 </p>
 
-Install it the same way: pick Dino on the web page, or use `dino.fwsc` in place of `capy.fwsc`. The two share what they save, so the games'
-levels are kept when one is installed over the other.
+Install it the same way: pick Dino on the web page, or use `dino.fwsc` in place of `capy.fwsc`. Capy, Dino and Robo
+share what they save, so the games' levels are kept when one is installed over another.
+
+## Robo: the same instrument with robots
+
+`robo.fwsc` is the same again, with robots:
+
+- A robot on four legs and her little one sit beside the instrument's name, and get a battery for a chord or a right
+  answer. Her eyes and her mouth are lights.
+- ROBOTS takes the place of ANIMALS: C drill bot, D clock bot, E rover, F steam bot, G dance bot, A spring bot,
+  B Robo herself; on the black keys a zap bot, a drone, a siren bot, a vacuum bot and a toy bot.
+- The home screen is a pool of coolant in front of a city. A radio tower grows there in place of the yuzu tree, a
+  small drone lands where the wren does, and the levels bring shooting stars in place of the fireflies, and a rain
+  of sparks in place of the snow.
+
+<p>
+<img src="docs/robo-hello.png" width="160" alt="Robo's home screen: a drone sings on the robot's back, little robots float in the pool, a radio tower and a city behind">
+<img src="docs/robo-stars.png" width="160" alt="The same at night: a satellite and a shooting star">
+<img src="docs/robo-sparks.png" width="160" alt="The same in a rain of coloured sparks">
+<img src="docs/robo-clock.png" width="160" alt="ROBOTS: the key D is the CLOCK BOT">
+</p>
+
+Install it the same way: pick Robo on the web page, or use `robo.fwsc`.
 
 ## Changing Capy
 
