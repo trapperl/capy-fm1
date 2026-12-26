@@ -42,7 +42,7 @@ Little scenes play there one after the other (a baby jumps into the water, rides
 lands and sings, the mother dozes off, yuzus drop in for a bath), and OCT- and OCT+ step through them.
 
 The pond grows with the levels gained in the games. Every three levels another baby moves in, up to five. With
-every level the yuzu tree beside them gets a little bigger. After 16 levels there are nights with fireflies, and after 22 it snows.
+every level the yuzu tree beside them gets a little bigger. After 6 levels there are nights with fireflies, and after 12 it snows.
 
 ## Install
 

@@ -2150,8 +2150,8 @@ static uint32_t level_ups(void)                 /* the levels gained, over all t
     return ups;
 }
 static uint32_t babies(void) { uint32_t n = level_ups() / 3u; return 1u + (n > 4u ? 4u : n); }
-#define UPS_NIGHT 16u                           /* after the five babies (12): the fireflies' scene, then the snow */
-#define UPS_SNOW 22u
+#define UPS_NIGHT 6u                            /* the fireflies' scene, with the third baby; then the snow, with the fifth */
+#define UPS_SNOW 12u
 static void level_say(uint32_t had)             /* a level up: and what it brought to the pond, if anything */
 {
     uint32_t n = level_ups();

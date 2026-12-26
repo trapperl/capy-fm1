@@ -121,7 +121,7 @@ The tables in the [README](../README.md#playing) are complete. A few details:
   themselves; each visit starts with the next one. The other babies blink, and the ones in the water bob. There is one
   baby to begin with; every three levels gained, over all the games together, another one moves in, up to five.
   The yuzu tree grows with every level: a sprout at first, a big tree full of yuzus when every game is at its top
-  level. After 16 levels gained the night comes to the pond, with a moon and fireflies, and after 22 the snow; from
+  level. After 6 levels gained the night comes to the pond, with a moon and fireflies, and after 12 the snow; from
   then on they take their turn with the other scenes. The screen says so when a baby, the night or the snow is new.
 - **DUET** has no questions, so no levels and no wrong notes. A pop band plays on the chords C, G, A minor and F.
   Capy plays two bars (MY TURN), then the child has four (YOUR TURN). Any keys will do. When a note doesn't fit the
