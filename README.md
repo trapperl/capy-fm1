@@ -10,13 +10,14 @@ Capy replaces the FM-1's firmware with a small keyboard instrument made for a yo
   and its name.
 - **A band the child leads.** It starts with its drums alone. One low key picks the chord, and the bass and the
   chords follow.
-- **Nine games that don't run out.** They make their questions up, get a little harder after five right answers
-  and remember their level. A wrong answer takes nothing away.
+- **Ten games that don't run out.** They make their questions up, get a little harder after five right answers
+  and remember their level. A wrong answer takes nothing away, and in DUET there are no wrong notes at all.
 - **A recorder that loops,** in layers, with any instrument.
-- **A pond of capybaras** as the home screen.
+- **A pond of capybaras** as the home screen. It grows with what the child has learned: babies, a yuzu tree,
+  fireflies and snow.
 
 <p>
-<img src="docs/screen-hello.png" width="160" alt="The pond: a wren sings on the capybara's back, two babies on the grass, three in the water">
+<img src="docs/screen-hello.png" width="160" alt="The pond: a wren sings on the capybara's back, two babies and a yuzu tree on the grass, three in the water">
 <img src="docs/screen-chord.png" width="160" alt="Playing: C, E and G held; the screen says C MAJOR, the keys carry their letters, the knobs read ECHO LENGTH WOBBLE TONE">
 <img src="docs/screen-band.png" width="160" alt="The band: POP on the chord C; the keys that lead it are marked orange, the keys that fit blue">
 <img src="docs/screen-drums.png" width="160" alt="DRUMS: the key G is the HIGH TOM">
@@ -27,6 +28,9 @@ Capy replaces the FM-1's firmware with a small keyboard instrument made for a yo
 <img src="docs/screen-join.png" width="160" alt="JOIN IN: your turn, the next key is green">
 <img src="docs/screen-guess.png" width="160" alt="GUESS IT: which key was it, C or G?">
 <img src="docs/screen-drumit.png" width="160" alt="DRUM IT: a beat of two kicks and a snare">
+<img src="docs/screen-duet.png" width="160" alt="DUET: your turn, any keys you like, no wrong notes here">
+<img src="docs/screen-night.png" width="160" alt="The pond at night, with a moon and fireflies">
+<img src="docs/screen-snow.png" width="160" alt="The pond in the snow, with snow on the yuzu tree">
 <img src="docs/pond.gif" width="160" alt="The pond and its scenes">
 </p>
 
@@ -35,8 +39,10 @@ blinks, and gets a yuzu on her head for a chord or a right answer. A right answe
 keys glow once. HOME (and switching on) shows their pond, which stays until the child plays or picks something. The pond also
 comes back, with the capybara asleep, when nothing has been touched for two minutes.
 Little scenes play there one after the other (a baby jumps into the water, rides on her mother's back, a wren
-lands and sings, the mother dozes off, yuzus drop in for a bath), and OCT- and OCT+ step through them. For every
-three levels gained in the games, another baby moves into the pond, up to five.
+lands and sings, the mother dozes off, yuzus drop in for a bath), and OCT- and OCT+ step through them.
+
+The pond grows with the levels gained in the games. Every three levels another baby moves in, up to five. With
+every level the yuzu tree beside them gets a little bigger. After 16 levels there are nights with fireflies, and after 22 it snows.
 
 ## Install
 
@@ -111,7 +117,7 @@ metronome click on and off, and **HOME** leaves. The instruments, the knobs and 
 
 | Game | How it is played | How it grows |
 | --- | --- | --- |
-| **TUNES** | The next key of a tune lights green and waits, and the screen says its letter. With each right note a band plays along, at the child's own pace. After the last note Capy plays the whole tune back, with the band, as it goes. | Twenty traditional tunes, one after the other. |
+| **TUNES** | The next key of a tune lights green and waits, and the screen says its letter. With each right note a band plays along, at the child's own pace. After the last note Capy plays the whole tune back, with the band, as it goes. | Thirty well-known tunes, one after the other, from Twinkle Twinkle to Pachelbel's Canon. |
 | **FIND IT** | The screen shows a letter; the child finds that key. A wrong key is named ("THAT WAS C"), and after two tries the right keys light up. | C D E, then up to G, then all white keys, then the black keys. |
 | **COPY ME** | It plays a few notes, to be played back. Each time that goes right, it adds a note. | From 2 notes up to 12, on more keys. |
 | **HIGH LOW** | It plays two notes: was the second higher or lower? The answer is OCT+ or OCT-. | From an octave apart down to neighbouring keys. |
@@ -120,11 +126,12 @@ metronome click on and off, and **HOME** leaves. The instruments, the knobs and 
 | **TAP IT** | A drum plays a rhythm, shown as boxes on the screen, to be tapped back on any key. | From three slow hits to six quick ones. |
 | **GUESS IT** | It plays one note without lighting its key. The keys it could be are green; the child plays the one it was. After two wrong keys only the right one stays lit. | Two keys to choose from (C and G), then three, five, seven, and the eight from C to C. |
 | **DRUM IT** | The keys become the drum kit. It plays a beat on the kick (C) and the snare (D), shown as boxes on the screen, to be played back on those keys. After two tries each drum's key lights as its turn comes. | From three slow hits on two drums to six quick ones on three, with the clap (E). |
+| **DUET** | Capy and the child take turns over a pop band. Capy plays two bars, then the child has four, on any keys. Capy picks its chords to fit what is played, and uses some of the child's notes in its next turn. | It doesn't: there are no wrong notes and no levels. |
 
 ## Dino: the same instrument with dinosaurs
 
 `dino.fwsc`, beside `capy.fwsc`, is the same firmware with dinosaurs. The instruments, the band, the recorder and
-the nine games are the same. What differs is what is drawn and what the twelve calls are:
+the ten games are the same. What differs is what is drawn and what the twelve calls are:
 
 - A diplodocus and her baby sit beside the instrument's name, and get a berry for a chord or a right answer.
 - DINOS takes the place of ANIMALS: C T rex, D triceratops, E stegosaurus, F ankylosaur, G iguanodon, A a baby in

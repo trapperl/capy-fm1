@@ -3,7 +3,7 @@
 Capy is built on [Dinghy](https://github.com/zvenson/dinghy) (commit ea1b6bf): the app `firmware/src/capy.c`, `tests/scripts/tour.txt`,
 `README.md`, `docs/MANUAL.md`, `web/index.html`, `tools/make_site.py`, `tests/web_test.mjs` and
 `.github/workflows/pages.yml` are Capy's own, GPL-3.0-only; `web/fm1ota.js` and `web/fm1pkg.js` are Felucca's; everything else is Dinghy's, unchanged but for the names
-of the build outputs and the package identity. The tunes in `capy.c` are traditional melodies written out note by note.
+of the build outputs and the package identity. The tunes in `capy.c` are traditional or out-of-copyright melodies, written out note by note.
 What follows is Dinghy's licensing text, which applies to all of it.
 
 Dinghy is free software under the GNU General Public License, version 3 only (`GPL-3.0-only`, full text in

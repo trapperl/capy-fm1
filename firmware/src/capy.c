@@ -26,7 +26,7 @@
  *   EDIT        tap: take the last layer away. Held a second: erase the recording
  *   SAVE        a yuzu for the capybara (there is nothing to save)
  *   SEL         the games (SELECT: which one; SEL again: another question): TUNES, FIND IT, COPY ME, HIGH LOW,
- *               CHORDS, TAP IT, JOIN IN, GUESS IT, DRUM IT. A finished tune is played back, with the band
+ *               CHORDS, TAP IT, JOIN IN, GUESS IT, DRUM IT, DUET. A finished tune is played back, with the band
  *               EDIT held 5 s in the games (grown-ups): every game back to level 1
  *   HOME        back to the start: piano, everything off. Held 3 s (grown-ups): QUIET, half the loudness
  *   (nothing touched for two minutes: the pond comes back, asleep, until something is touched)
@@ -746,29 +746,30 @@ static void band_run(void)
         play(band_arp, 3, S_BAND, 130);
     }
 }
+static void band_chord(uint32_t ch)             /* the band goes to chord ch, and is heard to at once: not at the next hit */
+{
+    uint32_t r = BCH[ch].pc, t[3], i;
+    band_ch = ch;
+    band_led = 1;
+    band_quiet();
+    band_bass = (uint8_t)(48u + r);
+    play(band_bass, 4, S_BAND, 190);
+    if (!STYLE[band - 2u].comp) return;
+    t[0] = r; t[1] = r + (BCH[ch].minor ? 3u : 4u); t[2] = r + 7u;
+    for (i = 0; i < 3u; i++) {
+        band_comp[i] = (uint8_t)(55u + (t[i] + 5u) % 12u);
+        play(band_comp[i], 0, S_BAND, 105);
+    }
+}
 static void band_lead(uint32_t k, uint32_t keys)   /* key k (0 = F) went down with the band on; keys: all held */
 {
     static const int8_t CH[12] = {0, -1, 1, -1, 2, 3, -1, 4, -1, 5, -1, 4};   /* by pitch class: C Dm Em F G Am, B: G */
     int32_t ch;
-    uint32_t r, third, t[3], i;
     if (band <= CLICK || k >= LEAD_KEYS) return;
     for (k = 0; !(keys >> k & 1u); k++) ;       /* the lowest key held leads: C E G in the low keys is C, not E minor */
     ch = CH[(53u + k) % 12u];
     if (ch < 0 || (band_led && (uint32_t)ch == band_ch)) return;
-    band_ch = (uint32_t)ch;
-    band_led = 1;
-    band_quiet();
-    r = BCH[ch].pc;                             /* and it answers at once: the bass and the chord, not at the next hit */
-    third = BCH[ch].minor ? 3u : 4u;
-    band_bass = (uint8_t)(48u + r);
-    play(band_bass, 4, S_BAND, 190);
-    if (STYLE[band - 2u].comp) {
-        t[0] = r; t[1] = r + third; t[2] = r + 7u;
-        for (i = 0; i < 3u; i++) {
-            band_comp[i] = (uint8_t)(55u + (t[i] + 5u) % 12u);
-            play(band_comp[i], 0, S_BAND, 105);
-        }
-    }
+    band_chord((uint32_t)ch);
 }
 
 /* ---- the recording: note events in ticks, sorted; layers on top of each other */
@@ -939,11 +940,11 @@ static void arp_run(void)
 }
 
 /* ================================================================ the games */
-/* Nine games that never run out: each makes its questions up as it goes, gets a little harder after five right
+/* Ten games that never run out: each (but TUNES and DUET, which have no wrong answers to count) makes its questions up as it goes, gets a little harder after five right
  * answers and remembers its level. A wrong answer costs nothing: the question comes again, then with a hint. */
-enum { G_TUNES, G_FIND, G_COPY, G_HILO, G_CHORD, G_TAP, G_ALONG, G_EAR, G_DRUM, NGAME };
-static const char *const GNAME[NGAME] = {"TUNES", "FIND IT", "COPY ME", "HIGH LOW", "CHORDS", "TAP IT", "JOIN IN", "GUESS IT", "DRUM IT"};   /* (JOIN IN: "play along", in letters that fit beside the capybara) */
-static const uint8_t GMAX[NGAME] = {1, 5, 12, 5, 4, 4, 5, 5, 5};
+enum { G_TUNES, G_FIND, G_COPY, G_HILO, G_CHORD, G_TAP, G_ALONG, G_EAR, G_DRUM, G_DUET, NGAME };
+static const char *const GNAME[NGAME] = {"TUNES", "FIND IT", "COPY ME", "HIGH LOW", "CHORDS", "TAP IT", "JOIN IN", "GUESS IT", "DRUM IT", "DUET"};   /* (JOIN IN: "play along", in letters that fit beside the capybara) */
+static const uint8_t GMAX[NGAME] = {1, 5, 12, 5, 4, 4, 5, 5, 5, 1};
 enum { P_NEW, P_CUE, P_WAIT, P_DONE };
 static struct { uint8_t quiet, letters, song, lvl[7], was_slot, lvx[NGAME - 7]; } set;   /* what survives a power-off (new things go at the end:
                                                                           an older, shorter one still loads, see app_main).
@@ -957,6 +958,8 @@ static uint32_t tap_t[8];
 static uint8_t tap_pc[8];                        /* DRUM IT: the drum of each of her hits */
 static uint32_t al_t0, al_i;                    /* PLAY ALONG: the tick its tune starts on (a bar line), the next note to play */
 static uint8_t al_slot[8];                      /* ... and the eighth of the bar each note falls on */
+static uint8_t du_in[8], du_n;                  /* DUET: the first white keys of her turn; it plays them in its next phrase */
+static uint32_t du_ct;                          /* ... and the tick its chord last changed for her */
 
 static uint32_t rnd_n(uint32_t n)
 {
@@ -976,7 +979,7 @@ static void cue_go(uint32_t wait_ms) { cue_i = 0; cue_t0 = fm1_ms + wait_ms; g_p
 static void cue_run(void)
 {
     if (cue_on != 255u && (int32_t)(fm1_ms - cue_off) >= 0) { stop(cue_on, cue_pi, S_CUE); cue_on = 255; }
-    if (g_phase != P_CUE || !place || game == G_ALONG || game == G_TUNES) return;   /* (JOIN IN keeps its own time, in ticks; a tune played back, in game_run) */
+    if (g_phase != P_CUE || !place || game == G_ALONG || game == G_DUET || game == G_TUNES) return;   /* (JOIN IN and DUET keep their own time, in ticks; a tune played back, in game_run) */
     while (cue_i < cue_n && (int32_t)(fm1_ms - cue_t0) >= (int32_t)cue[cue_i].t) {
         if (cue[cue_i].key >= CUE_DRUM) { cue_drum = cue[cue_i].key - CUE_DRUM; cue_drum_t = fm1_ms; drum_hit(cue_drum, S_CUE); }
         else {
@@ -991,7 +994,7 @@ static void cue_run(void)
     if (cue_i >= cue_n && cue_on == 255u) { g_phase = P_WAIT; q_t0 = fm1_ms; q_pos = 0; }
 }
 
-/* c d e f g a b = C4..B4, C D E F G = C5..G5, x y z = G3 A3 B3. Traditional tunes, written out note by note. */
+/* c d e f g a b = C4..B4, C D E F G = C5..G5, x y z = G3 A3 B3. Tunes that are traditional or long out of copyright, written out note by note. */
 /* ch: the band under it, a letter where it plays a chord (C F G; D E A the minor ones), '-' where only the hat ticks */
 /* dur: how long each note is, in eighth notes; ms: how long an eighth is. They are for when it plays the tune back. */
 static const struct { const char *name; uint16_t ms; const char *notes, *ch, *dur; } SONG[] = {
@@ -1055,6 +1058,36 @@ static const struct { const char *name; uint16_t ms; const char *notes, *ch, *du
     {"BRAHMS' LULLABY", 270, "eegeegegCbaagdefddefdfbagbCccCafgecfgagccCafgecfedc",
      "--C--C--C--G---G---G--G---C--F--C--F--C--F--C--G--C",
      "113124112312211221141111224114114112224114114112226"},
+    {"THIS OLD MAN", 220, "geggegagfedefefgcccccdefggddfedc",
+     "C--C--F-C-G----C----C---GG---G-C",
+     "22422422222221122112111142222224"},
+    {"OH WHEN THE SAINTS", 330, "cefgcefgcefgecedeedcceggfefgecdc",
+     "---C---C---C-C-G---C-C--F--C-CGC",
+     "11151115111222251113121161122224"},
+    {"OH SUSANNA", 190, "cdeggagecdeedcdcdeggagecdeeddcffaaaggecdcdeggagecdeeddc",
+     "--C---C---C---G--C---C---C-G-CF-F--C---G--C---C---C-G-C",
+     "1122312231222261122312231222284424222226112231223122228"},
+    {"DRUNKEN SAILOR", 150, "aaaaaaadfagggggggcegaaaaaaabCDCagedd",
+     "D--D--D---C--C--C---D--D--D---C---D-",
+     "211211222221121122222112112222222244"},
+    {"PACHELBEL'S CANON", 400, "EDCbagabCbagfefdCEGFECEDCaCgfagfe",
+     "CGAEFCFGCGAEFCFGC-G-A-E-F-C-F-G-C",
+     "222222222222222211111111111111114"},
+    {"NEW WORLD LARGO", 330, "eggedcdegedeggedcdedcc",
+     "C--C--G---GC--C--G---C",
+     "3143142231831431422318"},
+    {"DECK THE HALLS", 210, "gfedcdecdefdedczcgfedcdecaaaagfedc",
+     "C---C---G---C-CGCC---C---F---C-CGC",
+     "3122222211113122431222222111131224"},
+    {"SILENT NIGHT", 290, "gagegageDDbCCgaaCbagageaaCbagageDDFDbCECgegfdc",
+     "C--CC--CG-GC-CF-F--C--CF-F--C--CG-G--CCC--G--C",
+     "3126312642642642312312642312312642312662223129"},
+    {"JOY TO THE WORLD", 210, "CbagfedcgaabbCCCbaggfeCCbaggfeeeeeefgfeddddefedcCagfefedc",
+     "C--C-CGC-F-G-C-C---C-C-C---C-C-C----C--G----G--C-FC-C-CGC",
+     "431624462626262222231222222312222211611222116112423122448"},
+    {"AULD LANG SYNE", 250, "xcccedcdeccegaageecdcdecyyxcageecdcdageegaCgeecdcdecyyxc",
+     "-C---G---C---F-C---G---F--GC-C---G---C---F-C---G---F--GC",
+     "23122312231226231223122312262312231223122623122312231228"},
 };
 #define NSONG (sizeof SONG / sizeof SONG[0])
 static uint32_t song_pos;
@@ -1102,6 +1135,63 @@ static uint8_t copy_note(void)                  /* COPY ME's notes: C D E, then 
     static const uint8_t POOL[6] = {7, 9, 11, 14, 16, 19};      /* (they sound well in any order) */
     uint32_t lvl = LVL(G_COPY);
     return POOL[rnd_n(lvl < 4u ? 3u : lvl < 7u ? 5u : 6u)];
+}
+/* DUET: it plays a phrase of two bars, then four bars are hers, with whatever keys she likes: none is wrong. Under
+ * both goes the band, round and round C G Am F; when she plays a note its chord does not have, it moves to one that
+ * does (once a beat at most). Its next phrase begins with the notes she played. */
+#define DUET_BARS 6u                            /* two its own, four hers */
+static void duet_fit(uint32_t k)
+{
+    static const int8_t FIT[12] = {0, -1, 4, -1, 0, 3, -1, 0, -1, 5, -1, 4};   /* a chord with the note: C G C F C Am G */
+    uint32_t pc = (53u + k) % 12u;
+    if (chord_pcs(band_ch) >> pc & 1u || FIT[pc] < 0 || tick - du_ct < PPQ) return;
+    du_ct = tick;
+    band_chord((uint32_t)FIT[pc]);
+}
+static void duet_phrase(void)
+{
+    static const uint16_t RHYTHM[4] = {0x1515, 0x1119, 0x1117, 0x151D};   /* the eighths of its two bars */
+    static const uint8_t POOL[6] = {7, 9, 11, 14, 16, 19};      /* C D E G A C */
+    uint32_t m = RHYTHM[rnd_n(4)], i, at = rnd_n(6), n = 0;
+    for (i = 0; i < 16u; i++) {
+        if (!(m >> i & 1u) || n >= 8u) continue;
+        al_slot[n] = (uint8_t)i;
+        if (n < du_n) q_note[n] = du_in[n];     /* hers first */
+        else q_note[n] = POOL[at];
+        at = at == 0u ? 1u : at == 5u ? 4u : rnd_n(2) ? at + 1u : at - 1u;
+        n++;
+    }
+    q_note[n - 1u] = rnd_n(2) ? 14 : 9;         /* it ends on G or D, over the G chord: a question */
+    q_n = n;
+    du_n = 0;
+    al_i = 0;
+    g_phase = P_CUE;
+}
+static void duet_run(void)
+{
+    static const uint8_t LOOP[DUET_BARS] = {0, 4, 5, 3, 0, 4};  /* C G Am F C G, and C again */
+    static const char *const NICE[4] = {"LOVELY!", "WHAT A TUNE!", "I LIKE THAT!", "BEAUTIFUL!"};
+    const uint32_t bar = 4u * PPQ;
+    int32_t pos = (int32_t)(tick - al_t0), ahead = pos + (int32_t)(PPQ / 8u);
+    static uint32_t was;
+    uint32_t b = ahead < 0 ? 0u : (uint32_t)ahead / bar % DUET_BARS;
+    if (b != was) { was = b; band_ch = LOOP[b]; }   /* (just before the bar line: the band plays it on the one) */
+    if (pos < 0) return;
+    if (g_phase == P_CUE) {
+        while (al_i < q_n && (uint32_t)pos >= al_slot[al_i] * (PPQ / 2u)) {
+            if (cue_on != 255u) stop(cue_on, cue_pi, S_CUE);
+            cue_on = 53u + q_note[al_i];
+            cue_pi = cur_patch;
+            cue_off = fm1_ms + 260u;
+            play(cue_on, cue_pi, S_CUE, 256);
+            duet_fit(q_note[al_i++]);
+        }
+        if ((uint32_t)pos >= 2u * bar) { g_phase = P_WAIT; q_pos = 0; }
+    } else if ((uint32_t)pos >= DUET_BARS * bar) {
+        if (q_pos) { say(NICE[rnd_n(4)]); yuzu_until = fm1_ms + 1500u; }
+        al_t0 += DUET_BARS * bar;
+        duet_phrase();
+    }
 }
 static void game_new(void)                      /* the next question */
 {
@@ -1174,6 +1264,13 @@ static void game_new(void)                      /* the next question */
         g_phase = P_CUE;
         break;
     }
+    case G_DUET:
+        al_t0 = band_origin + ((tick - band_origin + PPQ / 2u) / (4u * PPQ) + 1u) * 4u * PPQ;   /* the next bar line */
+        band_ch = 0;
+        du_ct = tick;
+        du_n = 0;
+        duet_phrase();
+        break;
     case G_TAP: {                               /* a rhythm on the drum: tap it back on any key */
         uint32_t hits = lvl + 2u, m, n;
         do {                                    /* (never the rhythm of the last question again) */
@@ -1257,17 +1354,19 @@ static void keys_backlight(uint32_t mask, uint32_t ns)
 static void keys_backlight(uint32_t mask, uint32_t ns) { (void)mask; (void)ns; }
 #endif
 static uint32_t babies(void);
+static uint32_t level_ups(void);
+static void level_say(uint32_t had);
 static void game_right(void)
 {
     static const char *const YES[4] = {"YES!", "THAT'S IT!", "GOOD EAR!", "RIGHT!"};
     flash_until = fm1_ms + BREATH_MS;          /* every key breathes once, dim to bright to dim: no sound over hers */
     yuzu_until = fm1_ms + 1500u;
     if (++g_ok >= 5u && LVL(game) < GMAX[game]) {
-        uint32_t had = babies();
+        uint32_t had = level_ups();
         LVL(game)++;
         g_ok = 0;
         set_dirty = 1;
-        say(babies() > had ? "A NEW BABY! SEE IT AT HOME" : "LEVEL UP!");
+        level_say(had);
         party_until = fm1_ms + 1200u;
     } else
         say(YES[rnd_n(4)]);
@@ -1310,8 +1409,10 @@ static void game_key(uint32_t k)                /* a key went down */
         if (k == q_note[q_pos]) {
             if (++q_pos >= q_n) {
                 if (q_n < 12u) q_note[q_n++] = copy_note();
+                uint32_t had = level_ups();
                 if (q_n - 1u > LVL(game)) { LVL(game) = (uint8_t)(q_n - 1u); set_dirty = 1; }
                 game_right();
+                if (level_ups() > had) level_say(had);
             }
         } else {
             game_again();
@@ -1326,6 +1427,11 @@ static void game_key(uint32_t k)                /* a key went down */
         if (k != q_note[q_pos]) break;
         if (++q_pos >= q_n) { hint_mask = 0; game_right(); }
         else hint_mask = 1u << q_note[q_pos];
+        break;
+    case G_DUET:                                /* anything goes */
+        if (!((0x54Au >> pc) & 1u) && du_n < 4u) du_in[du_n++] = (uint8_t)k;
+        if (q_pos < 99u) q_pos++;
+        duet_fit(k);
         break;
     case G_TAP:
         if (q_pos < 8u) tap_t[q_pos++] = fm1_ms;
@@ -1389,6 +1495,7 @@ static void game_run(uint32_t keys)             /* every pass of the main loop *
             tp_i++;
         }
     }
+    if (game == G_DUET) duet_run();
     if (game == G_ALONG && (int32_t)(tick - al_t0) >= 0) {
         uint32_t pos = tick - al_t0, bar = 4u * PPQ;
         if (g_phase == P_CUE) {                 /* the first bar: it plays the tune, the keys light */
@@ -1429,9 +1536,10 @@ static void game_enter(uint32_t g)
     q_pc = 99;
     stop_src(S_CUE);
     cue_on = 255;
-    if (game == G_ALONG) {                      /* its beat: the POP band's drums, and nothing else */
+    if (game == G_ALONG || game == G_DUET) {    /* the POP band: JOIN IN has its drums and nothing else */
         band = CLICK + 1u;
-        band_led = 0;
+        band_quiet();
+        band_led = game == G_DUET;
         band_origin = tick;
         band_step = 0xFFFFFFFFu;
     } else if (band > CLICK) { band = 0; band_quiet(); }
@@ -1465,6 +1573,10 @@ static void game_text(char *big, char *small)   /* what the game shows */
     case G_ALONG:
         sput(big, g_phase == P_WAIT ? "YOUR TURN" : g_phase == P_DONE ? "YES!" : "LISTEN");
         sput(small, g_phase == P_WAIT ? "PLAY IT WITH THE DRUMS" : "A TUNE OVER THE DRUMS");
+        break;
+    case G_DUET:
+        sput(big, g_phase == P_WAIT ? "YOUR TURN" : "MY TURN");
+        sput(small, g_phase == P_WAIT ? "ANY KEYS YOU LIKE" : "LISTEN, OR PLAY ALONG");
         break;
     case G_TAP:
         sput(small, g_phase == P_CUE ? "LISTEN TO THE DRUM" : "TAP IT ON ANY KEY");
@@ -2030,12 +2142,22 @@ static void draw_top(const char *name, uint16_t col, uint32_t f)   /* the instru
 
 /* ---- home: the pond. The mother, and a baby for every three levels the games have gone up: on the grass, in the
  * water. HOME shows it, and switching on. */
-static uint32_t babies(void)
+static uint32_t level_ups(void)                 /* the levels gained, over all the games: 0 .. 37 */
 {
     uint32_t g, ups = 0;
     for (g = 0; g < NGAME; g++)
         if (LVL(g) > 1u && LVL(g) <= GMAX[g]) ups += LVL(g) - 1u;
-    return 1u + (ups / 3u > 4u ? 4u : ups / 3u);
+    return ups;
+}
+static uint32_t babies(void) { uint32_t n = level_ups() / 3u; return 1u + (n > 4u ? 4u : n); }
+#define UPS_NIGHT 16u                           /* after the five babies (12): the fireflies' scene, then the snow */
+#define UPS_SNOW 22u
+static void level_say(uint32_t had)             /* a level up: and what it brought to the pond, if anything */
+{
+    uint32_t n = level_ups();
+    say(had < UPS_SNOW && n >= UPS_SNOW ? "SNOW! SEE IT AT HOME"
+        : had < UPS_NIGHT && n >= UPS_NIGHT ? "FIREFLIES! LOOK AT HOME"
+        : n <= 14u && n / 3u > had / 3u ? "A NEW BABY! SEE IT AT HOME" : "LEVEL UP!");
 }
 static const int16_t SPOT[5][2] = {{128, 104}, {96, 170}, {182, 110}, {150, 184}, {46, 186}};   /* land, pond, land, pond, pond */
 
@@ -2047,8 +2169,14 @@ static const int16_t SPOT[5][2] = {{128, 104}, {96, 170}, {182, 110}, {150, 184}
 #define C_GRASS RGB(24, 70, 34)
 #define C_WATER RGB(40, 120, 200)
 #define C_RIPPLE RGB(110, 190, 240)
-enum { SC_CALM, SC_SPLASH, SC_RIDE, SC_WREN, SC_NAP, SC_BATH, NSCENE };
-static const uint16_t SC_MS[NSCENE] = {5000, 9000, 8000, 8000, 8000, 9000};
+enum { SC_CALM, SC_SPLASH, SC_RIDE, SC_WREN, SC_NAP, SC_BATH, SC_NIGHT, SC_SNOW, NSCENE };
+static const uint16_t SC_MS[NSCENE] = {5000, 9000, 8000, 8000, 8000, 9000, 10000, 10000};
+static uint32_t scene_step(uint32_t sc, uint32_t by)   /* the next scene, or (by NSCENE - 1) the one before, of those she has */
+{
+    uint32_t n = level_ups();
+    do sc = (sc + by) % NSCENE; while ((sc == SC_NIGHT && n < UPS_NIGHT) || (sc == SC_SNOW && n < UPS_SNOW));
+    return sc;
+}
 #define BATH_SINK 7400                          /* the bath: its yuzus begin to go under (the last is gone as the scene ends) */
 
 static int32_t ramp(int32_t a, int32_t b, int32_t t, int32_t t0, int32_t t1)   /* a until t0, b from t1, a line between */
@@ -2112,6 +2240,21 @@ static void note_at(int32_t x, int32_t y)       /* a little note, as she sings *
     cv_rect(x + 4, y, 1, 9, C_WHITE);
     cv_rect(x + 5, y, 3, 2, C_WHITE);
 }
+/* the tree on the far bank: a sprout at first, a little taller with every level gained, then with yuzus on it */
+static void tree_at(int32_t x, int32_t y, int32_t ups, int32_t snow, uint32_t now)
+{
+    static const int8_t FX[8] = {-9, 7, -1, 11, -13, 3, -5, 13}, FY[8] = {3, -4, -11, 6, -5, 9, 11, -9};   /* in 16ths of its size */
+    int32_t h = 14 + ups * 34 / 37, q = 6 + ups * 16 / 37, top = y - h, dy, w, k;
+    cv_rect(x - 1 - ups / 13, top, 2 + ups / 13 * 2, h, RGB(110, 72, 40));
+    for (dy = -q; dy <= q; dy += 2) {
+        for (w = 0; (w + 1) * (w + 1) <= q * q - dy * dy; w++) ;
+        w &= ~1;
+        cv_rect(x - w, top + dy, 2 * w, 2, snow * 2 > dy + q ? RGB(225, 235, 245) : dy < 0 ? RGB(58, 142, 62) : RGB(40, 108, 48));
+        if (snow * 2 <= dy + q && w > 6) cv_rect(x - w / 2 + (dy & 2), top + dy, 4, 2, RGB(84, 172, 80));
+    }
+    for (k = 0; k < 8 && k < ups / 4; k++)      /* a yuzu for every four levels */
+        cv_rect(x + FX[k] * q / 16 - 2, top + FY[k] * q / 16 - 2 + (now / 700u % 8u == (uint32_t)k), 5, 5, C_YUZU);
+}
 static void pond_scene(uint32_t sc, int32_t t, uint32_t now, uint32_t n)   /* the picture at t of scene sc, into the canvas */
 {
     static uint8_t pw[61];                      /* the pond's half width, row by row */
@@ -2119,6 +2262,9 @@ static void pond_scene(uint32_t sc, int32_t t, uint32_t now, uint32_t n)   /* th
     uint32_t f = now / 300u, i, mf = CAPY_YUZU | (f % 7u == 4u ? CAPY_BLINK : 0u), bf = f % 6u == 3u ? CAPY_BLINK : 0u;
     int32_t dy, k, bx = SPOT[0][0], by = SPOT[0][1], my = 62, wet = 0;
     int32_t px = 0, py = 0, bird = 0, wing = 0, pflip = 0;
+    int32_t ups = (int32_t)level_ups(), snow = sc == SC_SNOW ? ramp(0, 16, t, 500, 5000) - ramp(0, 16, t, 8800, 9900) : 0;   /* how white it is: 0..16 */
+    uint16_t grass = snow ? RGB(24 + snow * 11, 70 + snow * 9, 34 + snow * 12) : C_GRASS, water = C_WATER, ripple = C_RIPPLE;
+    if (sc == SC_NIGHT) { grass = RGB(14, 40, 30); water = RGB(18, 56, 112); ripple = RGB(60, 104, 160); }
     if (!pw[30])
         for (dy = -30; dy <= 30; dy++) {
             int32_t w = 0, q = 900 - dy * dy;
@@ -2133,10 +2279,17 @@ static void pond_scene(uint32_t sc, int32_t t, uint32_t now, uint32_t n)   /* th
         cv_rect(201 + wave(now + (uint32_t)k * 500u, 2600, 3) + (int32_t)u / 400, 86 - (int32_t)u * 22 / 3900, 5, 5, RGB(88, 84, 96));
     }
 #endif
-    cv_rect(0, 138, 240, 102, C_GRASS);
+    if (sc == SC_NIGHT) {                       /* the moon, and stars that twinkle */
+        static const uint8_t SX[9] = {10, 34, 60, 84, 118, 146, 206, 228, 190}, SY[9] = {64, 60, 70, 61, 84, 62, 66, 84, 80};
+        for (k = 0; k < 9; k++) cv_rect(SX[k], SY[k], 2, 2, (now / 400u + (uint32_t)k * 5u) % 11u ? RGB(190, 190, 210) : RGB(90, 90, 110));
+        cv_rect(122, 62, 10, 14, RGB(245, 238, 200)); cv_rect(120, 64, 14, 10, RGB(245, 238, 200));
+        cv_rect(124, 66, 3, 3, RGB(215, 205, 165));
+    }
+    cv_rect(0, 138, 240, 102, grass);
+    tree_at(180, 142, ups, snow, now);
     for (dy = -30; dy <= 30; dy++)              /* the pond, its ripples drifting */
         cv_rect(120 - pw[dy + 30], 196 + dy, 2 * pw[dy + 30], 1,
-                dy == -30 || ((uint32_t)(dy + 30) + 11u - now / 500u % 11u) % 11u == 0u ? C_RIPPLE : C_WATER);
+                dy == -30 || ((uint32_t)(dy + 30) + 11u - now / 500u % 11u) % 11u == 0u ? ripple : water);
     yuzu_at(116 + wave(now, 9000, 60), 212 + wave(now, 1300, 1));   /* a yuzu drifts in the water, in every scene */
 
     switch (sc) {
@@ -2203,6 +2356,15 @@ static void pond_scene(uint32_t sc, int32_t t, uint32_t now, uint32_t n)   /* th
             if (t < 7000) bf |= stepf(t);
         }
         break;
+    case SC_NIGHT:                              /* fireflies: the baby hops after them */
+        for (k = 0; k < 5; k++) by -= arc(16, t, 1500 + k * 1500, 1950 + k * 1500);
+        bx += wave((uint32_t)t, 6000, 8) + 8;
+        if (t > 1500 && t < 9000) bf |= (t / 3000) & 1 ? CAPY_FLIP : 0u;
+        break;
+    case SC_SNOW:                               /* snow: the baby jumps for the flakes, and shakes them off */
+        for (k = 0; k < 3; k++) by -= arc(12, t, 2200 + k * 900, 2600 + k * 900);
+        if (t > 6400 && t < 7600) bx += (t / 70) & 1 ? 2 : -2;
+        break;
     case SC_BATH:                               /* yuzus drop into the water, one after the other: a yuzu bath */
         for (k = 0; k < 5; k++) by -= arc(8, t, 1100 + k * 1300, 1400 + k * 1300);
         break;
@@ -2247,6 +2409,20 @@ static void pond_scene(uint32_t sc, int32_t t, uint32_t now, uint32_t n)   /* th
             int32_t u = t - 800 - k * 700;
             if (u > 0 && t < 5200) { u %= 2100; cv_text(108 + u * 18 / 2100, 74 - u * 16 / 2100, &FONT_S, "Z", C_TXT); }
         }
+    if (sc == SC_NIGHT)
+        for (k = 0; k < 14; k++) {              /* each wanders on its own way, and glows and fades */
+            uint32_t a = now + (uint32_t)k * 1733u, g = a % 2400u;
+            int32_t x = 12 + k * 47 % 212 + wave(a, 5200 + (uint32_t)k * 310u, 16), y = 82 + k * 29 % 74 + wave(a, 3700 + (uint32_t)k * 170u, 9);
+            if (g > 1500u) continue;
+            cv_rect(x - 2, y, 6, 2, RGB(110, 140, 30)); cv_rect(x, y - 2, 2, 6, RGB(110, 140, 30));
+            cv_rect(x, y, 2, 2, g > 300u && g < 1200u ? RGB(250, 255, 140) : RGB(180, 210, 60));
+        }
+    if (sc == SC_SNOW)
+        for (k = 0; k < 44; k++) {
+            int32_t v = 26 + k % 5 * 7, y = 58 + (t * v / 1000 + k * 67) % 182, from = (y - 58) * 1000 / v;
+            if (t < from || t > 9300) continue;     /* (none is there before it can have fallen that far) */
+            cv_rect(k * 53 % 238 + wave((uint32_t)t + (uint32_t)k * 400u, 2600, 5), y, 2 + (k % 3 == 0), 2 + (k % 3 == 0), C_WHITE);
+        }
     if (sc == SC_BATH)
         for (k = 0; k < 5; k++) {
             int32_t u = t - 600 - k * 1300;
@@ -2274,7 +2450,7 @@ static void pond_show(const char *title)        /* the pond, until a key, a knob
     uint32_t home_at = 0, home_did = 0;
     uint32_t start = fm1_ms, t0 = fm1_ms, drawn = 0, n = babies(), was = fm1_in.buttons & octs, i, rel;
     if (pond_want >= 0) scene = (uint8_t)pond_want, pond_want = -1;
-    else if (been) scene = (uint8_t)((scene + 1u) % NSCENE);
+    else if (been) scene = (uint8_t)scene_step(scene, 1);
     been = 1;
     lcd_fill(0, 0, 240, 240, C_BLACK);
     draw_text_box(0, 8, 240, &FONT_L, title, C_TITLE, 1);
@@ -2302,12 +2478,12 @@ static void pond_show(const char *title)        /* the pond, until a key, a knob
         if (fm1_enc_take(ENC_SELECT) | fm1_enc_take(ENC_ALGORITHM)) turned = 1;
         if (turned || midi_in()) break;         /* (a note over MIDI plays, and the pond leaves) */
         if (o & ~was) {                         /* OCT+ the next scene, OCT- the one before */
-            scene = (uint8_t)((scene + (o & 1u << BTN_OCT_UP ? 1u : NSCENE - 1u)) % NSCENE);
+            scene = (uint8_t)scene_step(scene, o & 1u << BTN_OCT_UP ? 1u : NSCENE - 1u);
             t0 = fm1_ms;
             drawn = 0;
         }
         was = o;
-        if (fm1_ms - t0 >= SC_MS[scene]) { scene = (uint8_t)((scene + 1u) % NSCENE); t0 = fm1_ms; }
+        if (fm1_ms - t0 >= SC_MS[scene]) { scene = (uint8_t)scene_step(scene, 1); t0 = fm1_ms; }
         if (drawn && fm1_ms - drawn < 50u) continue;
         drawn = fm1_ms | 1u;
         for (strip = 0; strip < 3u; strip++) {
@@ -2346,8 +2522,8 @@ static void status_text(char *s)                /* what is going on, in one line
     char *p = s;
     if ((int32_t)(msg_until - fm1_ms) > 0) { sput(s, msg); return; }
     if (place) {
-        p = nput(sput(p, "LEVEL "), LVL(game));
-        sput(p, "   SEL: ANOTHER ONE");
+        if (GMAX[game] > 1u) p = sput(nput(sput(p, "LEVEL "), LVL(game)), "   ");   /* (TUNES and DUET have none) */
+        sput(p, game == G_DUET ? "NO WRONG NOTES HERE" : "SEL: ANOTHER ONE");
     } else if (rec == R_ARMED) sput(p, "REC: PLAY SOMETHING");
     else if (rec == R_FIRST) sput(p, "RECORDING");
     else if (rec == R_DUB) nput(sput(p, "RECORDING LAYER "), L.layers);
@@ -2440,7 +2616,7 @@ static void app_main(void)
     uint8_t held_note[27] = {0}, held_pi[27] = {0}, held[27] = {0};
     char line[40], big[40] = "", small[40] = "";
 
-    if (settings_load(&set, sizeof set)) {      /* (or the settings of before GUESS IT and DRUM IT: 11 bytes; of before PLAY ALONG
+    if (settings_load(&set, sizeof set) && settings_load(&set, 13)) {   /* (13 bytes: before DUET, 0.3 and 0.4; or the settings of before GUESS IT and DRUM IT: 11 bytes; of before PLAY ALONG
                                                    and the songs (gone since 0.4): 9. Each the same start) */
         if (settings_load(&set, 11)) {
             if (settings_load(&set, 9)) { set.quiet = 0; set.letters = 1; set.song = 0; for (k = 0; k < NGAME; k++) LVL(k) = 1; }
@@ -2449,6 +2625,7 @@ static void app_main(void)
         }
         for (k = 7; k < NGAME; k++) LVL(k) = 1;
     }
+    if (!LVL(G_DUET)) LVL(G_DUET) = 1;
     g_quiet = set.quiet ? 1 : 0;
     letters = set.letters ? 1 : 0;
     go_home();
@@ -2529,7 +2706,7 @@ static void app_main(void)
                 game_new();
             }
         }
-        if (place && b & 1u << BTN_SEQ && game == G_ALONG) say("ITS DRUMS KEEP THE TIME");
+        if (place && b & 1u << BTN_SEQ && (game == G_ALONG || game == G_DUET)) say("ITS DRUMS KEEP THE TIME");
         else if (place && b & 1u << BTN_SEQ) {  /* in the games: the click on and off */
             band = band ? 0 : CLICK;
             band_origin = tick;
@@ -2681,7 +2858,7 @@ static void app_main(void)
             goal = hint_mask;
             if (game == G_TUNES && !tune_play) goal = 1u << song_key(SONG[set.song % NSONG].notes[song_pos]);
             if (game == G_DRUM && g_phase == P_WAIT && g_miss >= 2u && q_pos < q_n) goal = 1u << (7u + q_note[q_pos]);   /* twice wrong: the next drum's key */
-            glow = 1u << 7 | 1u << 19;          /* C4, C5: to find your way */
+            glow = game == G_DUET ? pc_keys(chord_pcs(band_ch), 0, 26) : 1u << 7 | 1u << 19;   /* C4, C5: to find your way (DUET: the chord it is on) */
         } else
             glow = band > CLICK && band_led ? pc_keys(chord_pcs(band_ch), 0, 26) : 1u << 7 | 1u << 19;   /* with the band: the notes that fit */
         {

@@ -116,29 +116,37 @@ The tables in the [README](../README.md#playing) are complete. A few details:
   capybara asleep (ZZZ). Any key, button or knob wakes it, and the instrument, the knobs and the recording are as they
   were. It does not happen in the games, with the click or a band on, or while a recording plays.
 - **The pond.** HOME and switching on show the capybaras' pond until a key is played, a button pressed or a knob turned; HOME
-  itself doesn't close it, and the buttons OCT- and OCT+ don't either: they step back and forth through its six scenes (calm, the jump into the
-  water, the ride on her mother's back, the wren, the nap, the yuzu bath), which also follow each other by
+  itself doesn't close it, and the buttons OCT- and OCT+ don't either: they step back and forth through its scenes (calm, the jump into the
+  water, the ride on her mother's back, the wren, the nap, the yuzu bath, and later the fireflies and the snow), which also follow each other by
   themselves; each visit starts with the next one. The other babies blink, and the ones in the water bob. There is one
   baby to begin with; every three levels gained, over all the games together, another one moves in, up to five.
-  The screen says so when it happens.
-- Every game starts at level 1 and moves up after five right answers; the level is kept over power-off. Nothing
+  The yuzu tree grows with every level: a sprout at first, a big tree full of yuzus when every game is at its top
+  level. After 16 levels gained the night comes to the pond, with a moon and fireflies, and after 22 the snow; from
+  then on they take their turn with the other scenes. The screen says so when a baby, the night or the snow is new.
+- **DUET** has no questions, so no levels and no wrong notes. A pop band plays on the chords C, G, A minor and F.
+  Capy plays two bars (MY TURN), then the child has four (YOUR TURN). Any keys will do. When a note doesn't fit the
+  chord, the band moves to a chord that has it, at most once a beat. The glowing keys belong to the chord, for
+  whoever wants a hint. Capy's next turn uses some of the white keys the child just played. It goes round until SEL,
+  SELECT or HOME, and a child who plays nothing just hears the band. ALGORITHM sets the speed.
+- Every other game but TUNES starts at level 1 and moves up after five right answers; the level is kept over power-off. Nothing
   moves a level down but this:
 - **Clearing the progress,** for the next child: press SEL for the games, then hold **EDIT** for five seconds. The
   screen counts down; let go before the end and nothing changes. Then every game is at level 1, the tunes start from
-  the first, and one baby is left at the pond. It can't be undone. The recording and QUIET stay as they are.
+  the first, and one baby and a sprout of a tree are left at the pond. It can't be undone. The recording and QUIET stay as they are.
 - A wrong answer brings the same question again. Twice wrong and it helps: the right keys light (FIND IT, CHORDS),
   the notes light as they are played again (HIGH LOW), the tune gets a note shorter (COPY ME), only the right key
   stays lit (GUESS IT), or each drum's key lights as its turn comes (DRUM IT).
 - The questions are made up as it goes, so there is no last one.
-- In the games SEQ switches the click on and off (the rhythms of TAP IT and DRUM IT are heard without it, and JOIN IN keeps its
-  own drums), and DRUMS and ANIMALS are left out of the instruments. In DRUM IT the keys are the drum kit whatever
+- In the games SEQ switches the click on and off (the rhythms of TAP IT and DRUM IT are heard without it, and JOIN IN and DUET keep
+  their own drums), and DRUMS and ANIMALS are left out of the instruments. In DRUM IT the keys are the drum kit whatever
   the instrument: C the kick, D the snare, E the clap, in every octave; the order of the drums counts, and roughly
   their timing. REC, PLAY, SAVE, EDIT and ARP say "HOME: BACK TO PLAYING" and do nothing, and OCT- and OCT+ are
   the answer buttons of HIGH LOW; the octave stays in the middle so the letters on the screen match the keys.
 - The tunes: Twinkle Twinkle, Mary Had a Little Lamb, Ode to Joy, Frère Jacques, Row Your Boat, Old MacDonald,
   Jingle Bells, London Bridge, Happy Birthday, Hot Cross Buns, Rain Rain Go Away, Au Clair de la Lune, Lightly Row,
-  Yankee Doodle, Itsy Bitsy Spider, Pop Goes the Weasel, Alouette, Long Long Ago, Good King Wenceslas and Brahms'
-  Lullaby. After the last note of a tune the screen says LISTEN and Capy plays the whole tune back with the band;
+  Yankee Doodle, Itsy Bitsy Spider, Pop Goes the Weasel, Alouette, Long Long Ago, Good King Wenceslas, Brahms'
+  Lullaby, This Old Man, When the Saints Go Marching In, Oh Susanna, Drunken Sailor, Pachelbel's Canon, the Largo
+  from Dvořák's New World Symphony, Deck the Halls, Silent Night, Joy to the World and Auld Lang Syne. After the last note of a tune the screen says LISTEN and Capy plays the whole tune back with the band;
   SEL skips that and goes on to the next tune. All of them are on the white keys.
 
 ## MIDI

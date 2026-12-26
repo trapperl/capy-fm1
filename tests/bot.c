@@ -29,7 +29,7 @@ static void bot(void)
     if (!place) return;
     if (song == 255u) song = set.song;
     if (set.song != song) { song = set.song; bot_tunes++; }     /* a tune was played through, and back */
-    if (g_phase == P_DONE && phase != P_DONE) {                  /* a right answer */
+    if ((g_phase == P_DONE && phase != P_DONE) || (game == G_DUET && g_phase == P_CUE && phase == P_WAIT)) {   /* a right answer (DUET: a turn played) */
         bot_n++;
         if (fm1_ms - bot_last > bot_gap) bot_gap = fm1_ms - bot_last;
         bot_last = fm1_ms;
@@ -50,6 +50,7 @@ static void bot(void)
     case G_TAP: for (i = 0; i < 8u; i++) if (q_mask >> i & 1u) { bot_add(t + i * 300u, 1u << 7); bot_add(t + i * 300u + 80u, 0); } break;
     case G_ALONG: bot_add(fm1_ms, 1u << q_note[q_pos]); bot_add(fm1_ms + 60u, 0); break;
     case G_EAR: bot_add(t, 1u << q_pc); bot_add(t + 80u, 0); break;
+    case G_DUET: for (i = 0; i < 12u; i++) { bot_add(t + i * 250u, 1u << (i * 7u + bot_n) % 27u); bot_add(t + i * 250u + 120u, 0); } break;   /* anything */
     case G_DRUM: for (i = 0, j = 0; i < 8u; i++) if (q_mask >> i & 1u) { bot_add(t + i * 300u, 1u << (7u + q_note[j++])); bot_add(t + i * 300u + 80u, 0); } break;
     }
 }
