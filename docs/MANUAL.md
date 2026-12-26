@@ -6,8 +6,8 @@ All of it holds for Dino (`dino.fwsc`) too: read diplodocus for capybara, DINOS 
 
 ## Install
 
-Installing firmware is at your own risk. So far Capy has been installed on one FM-1, from Windows, over another
-community firmware. Installing it over M-VAVE's own firmware has not been tried yet.
+Installing firmware is at your own risk. So far this has been done on very few FM-1s: from Windows over another
+community firmware, and from the browser, probably over M-VAVE's own.
 
 **From the browser:** open **[trapperl.github.io/capy-fm1](https://trapperl.github.io/capy-fm1/)** in Chrome or Edge on a computer, connect
 the FM-1 with a USB **data** cable, switch it on, and press Install. Allow MIDI when the browser asks. Don't unplug
@@ -67,6 +67,10 @@ Install it and try it yourself before the FM-1 is wrapped up as a present.
   stays that way after switching off. The same again turns it off.
 - The loudest the mix can get is held under a soft ceiling, so many notes at once don't crackle.
 
+## What the buttons do
+
+![The FM-1 with a line from every control to what it does in Capy](controls.svg)
+
 ## The first five minutes
 
 1. Switch it on. It shows the capybaras' pond. Press any key: the pond closes and the screen says PIANO.
@@ -100,17 +104,16 @@ The tables in the [README](../README.md#playing) are complete. A few details:
   It is kept in time with SPEED: turn ALGORITHM and the recording, the band and the arp all go faster or slower
   together. With the band on, a new recording is trimmed to a whole number of beats.
 - **The arp is recorded too**: what goes into the recording is what sounded.
-- **Four songs.** SELECT turns through SONG 1 to SONG 4; the screen says which one REC, PLAY, SAVE and EDIT
-  mean. Turning to another song keeps the one that was showing (the sound stops for a moment while it is written), so
-  the knob never loses a recording. Switching off does: **SAVE** first.
-- **SAVE** stops the sound for a moment (the FM-1 has to be quiet while it writes), then says SONG 2 SAVED. At
-  power-on the song that was showing is there again: PLAY.
+- **One recording,** kept until the FM-1 is switched off or EDIT erases it. HOME and the games leave it alone.
+  (Up to version 0.3 there were four songs that could be saved. Later versions neither show nor erase them.)
+- **SAVE** has nothing to save, so it gives the capybara a yuzu.
+- **SELECT** turns through the click and the bands, as SEQ does, forwards or back.
 - **EDIT** needs a full second's hold to erase everything; a tap only takes the last layer away.
 
 ## The games: the details
 
 - **The nap.** When nothing has been touched and nothing has sounded for two minutes, the pond comes back with the
-  capybara asleep (ZZZ). Any key, button or knob wakes it, and the instrument, the knobs and the song are as they
+  capybara asleep (ZZZ). Any key, button or knob wakes it, and the instrument, the knobs and the recording are as they
   were. It does not happen in the games, with the click or a band on, or while a recording plays.
 - **The pond.** HOME and switching on show the capybaras' pond until a key is played, a button pressed or a knob turned; HOME
   itself doesn't close it, and the buttons OCT- and OCT+ don't either: they step back and forth through its six scenes (calm, the jump into the
@@ -119,7 +122,10 @@ The tables in the [README](../README.md#playing) are complete. A few details:
   baby to begin with; every three levels gained, over all the games together, another one moves in, up to five.
   The screen says so when it happens.
 - Every game starts at level 1 and moves up after five right answers; the level is kept over power-off. Nothing
-  moves a level down.
+  moves a level down but this:
+- **Clearing the progress,** for the next child: press SEL for the games, then hold **EDIT** for five seconds. The
+  screen counts down; let go before the end and nothing changes. Then every game is at level 1, the tunes start from
+  the first, and one baby is left at the pond. It can't be undone. The recording and QUIET stay as they are.
 - A wrong answer brings the same question again. Twice wrong and it helps: the right keys light (FIND IT, CHORDS),
   the notes light as they are played again (HIGH LOW), the tune gets a note shorter (COPY ME), only the right key
   stays lit (GUESS IT), or each drum's key lights as its turn comes (DRUM IT).

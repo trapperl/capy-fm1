@@ -19,13 +19,15 @@
  *   SEQ         CLICK (a metronome), then the band: POP, BLUES, WALTZ, LULLABY, off. First only its drums; a low key (F to E, marked on
  *               the screen) leads it: bass and chords play that key's chord until she picks another, the keys that
  *               fit glow                                           ALGORITHM: the SPEED of band, arp and recording
- *   SELECT      which of her four songs REC, PLAY, SAVE and EDIT mean; the one she leaves is kept
- *   REC         record what you play; REC again: it goes round. REC while it plays: add a layer
+ *   SELECT      the band too, forwards or back
+ *   REC         record what you play; REC again: it goes round. REC while it plays: add a layer. One recording, gone
+ *               when it is switched off
  *   PLAY        the recording on / off
  *   EDIT        tap: take the last layer away. Held a second: erase the recording
- *   SAVE        keep the recording for next time
+ *   SAVE        a yuzu for the capybara (there is nothing to save)
  *   SEL         the games (SELECT: which one; SEL again: another question): TUNES, FIND IT, COPY ME, HIGH LOW,
  *               CHORDS, TAP IT, JOIN IN, GUESS IT, DRUM IT. A finished tune is played back, with the band
+ *               EDIT held 5 s in the games (grown-ups): every game back to level 1
  *   HOME        back to the start: piano, everything off. Held 3 s (grown-ups): QUIET, half the loudness
  *   (nothing touched for two minutes: the pond comes back, asleep, until something is touched)
  *
@@ -36,8 +38,10 @@
  * the yuzu, a pterosaur for the wren, a volcano behind the pond. What was saved loads in either. */
 #ifdef DINO
 #define APP_NAME "DINO"
+#define TREAT "A BERRY FOR HER!"
 #else
 #define APP_NAME "CAPY"
+#define TREAT "A YUZU FOR HER!"
 #endif
 #define STORE_MAGIC 0x4E455257u                 /* never another firmware's data (unchanged since the first builds, so what was saved still loads) */
 static void app_idle(void);
@@ -770,9 +774,9 @@ static void band_lead(uint32_t k, uint32_t keys)   /* key k (0 = F) went down wi
 /* ---- the recording: note events in ticks, sorted; layers on top of each other */
 #define NEV 1500u
 typedef struct { uint32_t t; uint8_t note, pi, on, layer; } ev_t;
-static struct { uint32_t len; uint16_t n; uint8_t layers, pad; ev_t ev[NEV]; } L;   /* (saved as it is: slot 0) */
+static struct { uint32_t len; uint16_t n; uint8_t layers, pad; ev_t ev[NEV]; } L;   /* (one, and only until the power goes off) */
 enum { R_IDLE, R_ARMED, R_FIRST, R_DUB };
-static uint8_t rec, playing, song_dirty;        /* song_dirty: the recording is not as it was saved */
+static uint8_t rec, playing;
 static uint32_t loop_t0, loop_ptr, rec_t0;
 static uint16_t open_n, open_note[16];          /* notes recorded on and not yet off: note | pi << 8 */
 
@@ -802,7 +806,6 @@ static void loop_start(uint32_t at_tick)
 static void rec_close(void)                     /* the notes still held get their note-off, the recording ends */
 {
     uint32_t i;
-    song_dirty = 1;
     if (rec == R_FIRST) {
         int32_t len = (int32_t)(tick - rec_t0);
         if (len < 240) len = 240;
@@ -882,7 +885,6 @@ static void loop_undo(void)                     /* the last layer away */
 {
     uint32_t i, j = 0;
     int32_t pos;
-    song_dirty = 1;
     if (rec != R_IDLE) rec_close();
     if (L.layers <= 1u) {
         loop_stop();
@@ -943,9 +945,9 @@ enum { G_TUNES, G_FIND, G_COPY, G_HILO, G_CHORD, G_TAP, G_ALONG, G_EAR, G_DRUM, 
 static const char *const GNAME[NGAME] = {"TUNES", "FIND IT", "COPY ME", "HIGH LOW", "CHORDS", "TAP IT", "JOIN IN", "GUESS IT", "DRUM IT"};   /* (JOIN IN: "play along", in letters that fit beside the capybara) */
 static const uint8_t GMAX[NGAME] = {1, 5, 12, 5, 4, 4, 5, 5, 5};
 enum { P_NEW, P_CUE, P_WAIT, P_DONE };
-#define NSAVE 4u                                /* her songs: SELECT picks one, slot 0..3 */
-static struct { uint8_t quiet, letters, song, lvl[7], slot, lvx[NGAME - 7]; } set;   /* what survives a power-off (new things go at the end:
-                                                                          an older, shorter one still loads, see app_main) */
+static struct { uint8_t quiet, letters, song, lvl[7], was_slot, lvx[NGAME - 7]; } set;   /* what survives a power-off (new things go at the end:
+                                                                          an older, shorter one still loads, see app_main).
+                                                                          was_slot: the song picked, up to 0.3; its byte stays */
 #define LVL(g) (*((g) < 7u ? &set.lvl[g] : &set.lvx[(g) - 7u]))   /* a game's level: the first seven games, then the later ones */
 static uint32_t set_dirty;
 static uint8_t game, g_phase, g_ok, g_miss, cue_hide;
@@ -2286,7 +2288,7 @@ static void pond_show(const char *title)        /* the pond, until a key, a knob
         if (!(fm1_in.buttons & 1u << BTN_HOME)) {
             if (home_did) draw_text_box(0, 8, 240, &FONT_L, title, C_TITLE, 1);
             home_at = home_did = 0;
-        } else if (!home_at) home_at = fm1_ms | 1u;
+        } else if (!home_at) home_at = fm1_ms ? fm1_ms : 1u;   /* (never later than now, or the 3 s are over at once) */
         else if (!home_did && fm1_ms - home_at > 3000u) {       /* held 3 s, here as anywhere: half the loudness */
             home_did = 1;
             g_quiet = !g_quiet;
@@ -2355,10 +2357,10 @@ static void status_text(char *s)                /* what is going on, in one line
             p = sput(sput(p, STYLE[band - 2u].name), ": ");
             sput(p, band_led ? BCH[band_ch].name : "A LOW KEY LEADS");
         }
-    } else if (playing) sput(nput(sput(p, "SONG "), set.slot + 1u), " PLAYS");
-    else if (L.len) sput(nput(sput(p, "SONG "), set.slot + 1u), ": PLAY TO HEAR IT");
+    } else if (playing) sput(p, "YOUR RECORDING PLAYS");
+    else if (L.len) sput(p, "PLAY: HEAR IT AGAIN");
     else {
-        p = sput(nput(sput(p, "SONG "), set.slot + 1u), "  OCT ");   /* (which of her songs REC and PLAY mean) */
+        p = sput(p, "OCT ");
         *p++ = oct < 0 ? '-' : '+';
         p = nput(p, (uint32_t)(oct < 0 ? -oct : oct));
         nput(sput(p, "  SPEED "), bpm);
@@ -2403,11 +2405,6 @@ static void echo_time(void)                     /* the echo answers an eighth no
     uint32_t f = 44100u * 30u / bpm;
     g_echo_len = f > ELEN - 1u ? ELEN - 1u : f;
 }
-static void song_load(void)                     /* her song set.slot, or an empty one */
-{
-    if (slot_load(set.slot, &L, sizeof L) || L.n > NEV || !L.len || !L.layers) L.len = 0, L.n = 0, L.layers = 0;
-    song_dirty = 0;
-}
 static void go_home(void)
 {
     loop_stop();
@@ -2424,43 +2421,36 @@ static void go_home(void)
     hint_mask = 0;
     echo_time();
 }
-static void wait_quiet(void)                    /* a flash erase stalls the sound: let it ring out first */
+static void band_turn(int32_t e)                /* e bands on or back: off, the click, the four bands */
 {
-    uint32_t v, t0 = fm1_ms;
-    for (v = 0; v < NV; v++) voice[v].gate = 0;
-    while (!quiet() && fm1_ms - t0 < 1500u) platform_poll();
-}
-
-/* after a wait (a save): the keys let go meanwhile get their note-off, the ones pressed meanwhile stay silent */
-static void keys_sync(uint32_t *prev, uint8_t *held, const uint8_t *held_note, const uint8_t *held_pi)
-{
-    uint32_t now = fm1_in.notes & 0x7FFFFFFu, k;
-    for (k = 0; k < 27u; k++)
-        if ((*prev & ~now) >> k & 1u && held[k]) { held[k] = 0; live_off(held_note[k], held_pi[k], 1); }
-    *prev = now;
+    const int32_t n = (int32_t)NSTYLE + 2;
+    band = (uint8_t)(((int32_t)band + e % n + n) % n);
+    band_quiet();
+    band_origin = playing ? loop_t0 : tick;     /* its "one" is now, or the recording's */
+    band_step = 0xFFFFFFFFu;
+    band_led = 0;                               /* each band starts with its drums alone */
+    if (!band) say("BAND OFF");
 }
 
 static void app_main(void)
 {
     uint32_t prev = 0, k, hash, keys_drawn = ~0u, name_drawn = ~0u, knobs_drawn = ~0u, status_drawn = ~0u;
     uint32_t panel_drawn = ~0u, scope_t = 0, scope_idle = 0, home_t = 0, edit_t = 0, home_done = 0, edit_done = 0;
-    uint32_t was_held = 0, idle_t, idle_sig = 0;
+    uint32_t was_held = 0, idle_t, idle_sig = 0, clear_t = 0;
     uint8_t held_note[27] = {0}, held_pi[27] = {0}, held[27] = {0};
     char line[40], big[40] = "", small[40] = "";
 
     if (settings_load(&set, sizeof set)) {      /* (or the settings of before GUESS IT and DRUM IT: 11 bytes; of before PLAY ALONG
-                                                   and the songs: 9. Each the same start) */
+                                                   and the songs (gone since 0.4): 9. Each the same start) */
         if (settings_load(&set, 11)) {
             if (settings_load(&set, 9)) { set.quiet = 0; set.letters = 1; set.song = 0; for (k = 0; k < NGAME; k++) LVL(k) = 1; }
             set.lvl[G_ALONG] = 1;
-            set.slot = 0;
+            set.was_slot = 0;
         }
         for (k = 7; k < NGAME; k++) LVL(k) = 1;
     }
-    if (set.slot >= NSAVE) set.slot = 0;
     g_quiet = set.quiet ? 1 : 0;
     letters = set.letters ? 1 : 0;
-    song_load();
     go_home();
     tick_ms = fm1_ms;
 
@@ -2555,14 +2545,7 @@ static void app_main(void)
                     if (held[k]) { held[k] = 0; live_off(held_note[k], held_pi[k], 1); }
                 say(arp_on ? "ARP ON: HOLD SOME KEYS" : "ARP OFF");
             }
-            if (b & 1u << BTN_SEQ) {            /* the band: each press the next one, then off */
-                band = (uint8_t)((band + 1u) % (NSTYLE + 2u));
-                band_quiet();
-                band_origin = playing ? loop_t0 : tick;   /* its "one" is now, or the recording's */
-                band_step = 0xFFFFFFFFu;
-                band_led = 0;                   /* each band starts with its drums alone */
-                if (!band) say("BAND OFF");
-            }
+            if (b & 1u << BTN_SEQ) band_turn(1);   /* the band: each press the next one, then off */
             if (b & 1u << BTN_REC) {
                 if (rec == R_ARMED) { rec = R_IDLE; say("REC OFF"); }
                 else if (rec != R_IDLE) rec_close();
@@ -2587,29 +2570,37 @@ static void app_main(void)
                 if (rec != R_IDLE) rec_close();
                 loop_stop();
                 L.len = 0; L.n = 0; L.layers = 0;
-                song_dirty = 1;
                 say("RECORDING ERASED");
             }
             if (rel & 1u << BTN_EDIT && !edit_done) {
                 if (!L.len && rec == R_IDLE) say("NOTHING TO UNDO");
                 else { loop_undo(); say(L.len ? "LAST LAYER GONE" : "RECORDING ERASED"); }
             }
-            if (b & 1u << BTN_SAVE) {
-                if (rec != R_IDLE) rec_close();
-                loop_stop();
-                band = 0;
-                band_quiet();
-                draw_text_box(0, 112, 240, &FONT_S, "SAVING...", C_WHITE, 1);
-                wait_quiet();
-                slot_save(set.slot, &L, sizeof L);
-                song_dirty = 0;
-                { char t[24]; sput(nput(sput(t, "SONG "), set.slot + 1u), L.len ? " SAVED" : " SAVED (EMPTY)"); say(t); }
-                status_drawn = ~0u;
-                keys_sync(&prev, held, held_note, held_pi);
-                tick_ms = fm1_ms;
+            if (b & 1u << BTN_SAVE) {           /* nothing to save here: a treat for her instead */
+                yuzu_until = fm1_ms + 2500u;
+                say(TREAT);
             }
         }
         if (place && b & 1u << BTN_EDIT) edit_done = 1;   /* (pressed in a game: not the start of a hold that erases, should she go back holding it) */
+        /* EDIT held 5 s in the games, for the grown-ups: every game at level 1 again, and one baby at the pond. The
+         * screen counts down from 4; let go before the end and nothing has changed. */
+        if (place && b & 1u << BTN_EDIT) clear_t = fm1_ms ? fm1_ms : 1u;   /* (0: not held. Never later than now: the time held would wrap) */
+        if (clear_t && (!place || !(fm1_in.buttons & 1u << BTN_EDIT))) {
+            if (place && fm1_ms - clear_t >= 1500u) say("LEVELS KEPT");
+            clear_t = 0;
+        }
+        if (clear_t && fm1_ms - clear_t >= 5000u) {
+            clear_t = 0;
+            for (k = 0; k < NGAME; k++) LVL(k) = 1;
+            set.song = 0;
+            set_dirty = 1;
+            band = 0;
+            band_quiet();
+            game_enter(G_TUNES);                /* (from the start, and a place where the settings get saved at once) */
+            name_drawn = ~0u;
+            say("ALL GAMES START OVER");
+        } else if (clear_t && fm1_ms - clear_t >= 1500u)
+            say((nput(sput(line, "HOLD TO CLEAR ALL LEVELS: "), (5999u - (fm1_ms - clear_t)) / 1000u), line));
         if (b & 1u << BTN_HOME) { home_t = fm1_ms; home_done = 0; }
         if (fm1_in.buttons & 1u << BTN_HOME && !home_done && fm1_ms - home_t > 3000u) {
             home_done = 1;                      /* for the grown-ups: half the loudness */
@@ -2633,7 +2624,7 @@ static void app_main(void)
         /* ---- the nap: nothing touched and nothing sounding for NAP_MS, and the capybaras go to sleep at the
          * pond. Everything stays as it is: the instrument, the knobs, the song. */
         hash = cur_patch | bpm << 4 | (uint32_t)g_tone << 12 | (uint32_t)g_len << 17 | (uint32_t)g_wob << 22 | (uint32_t)g_echo << 27;
-        hash ^= (uint32_t)set.slot * 40503u ^ (uint32_t)(oct + 2) * 7919u;
+        hash ^= (uint32_t)(oct + 2) * 7919u;
         if (keys || b || rel || fm1_in.buttons || hash != idle_sig || place || band || playing || rec != R_IDLE || !quiet())
             idle_t = fm1_ms;
         idle_sig = hash;
@@ -2667,27 +2658,7 @@ static void app_main(void)
         if ((e = fm1_enc_take(ENC_SELECT)) != 0 && place) {   /* which game */
             game_enter((uint32_t)(((int32_t)game + e % (int32_t)NGAME + (int32_t)NGAME) % (int32_t)NGAME));
             name_drawn = ~0u;
-        } else if (e) {                         /* which of her songs: the one she leaves is kept */
-            char t[24];
-            if (rec != R_IDLE) rec_close();
-            loop_stop();
-            if (song_dirty) {
-                band = 0;
-                band_quiet();
-                draw_text_box(0, 112, 240, &FONT_S, "SAVING...", C_WHITE, 1);
-                wait_quiet();
-                slot_save(set.slot, &L, sizeof L);
-                song_dirty = 0;
-            }
-            set.slot = (uint8_t)(((int32_t)set.slot + e % (int32_t)NSAVE + (int32_t)NSAVE) % (int32_t)NSAVE);
-            set_dirty = 1;
-            song_load();
-            sput(nput(sput(t, "SONG "), set.slot + 1u), L.len ? "" : ": EMPTY");
-            say(t);
-            status_drawn = ~0u;
-            keys_sync(&prev, held, held_note, held_pi);
-            tick_ms = fm1_ms;
-        }
+        } else if (e) band_turn(e);             /* the band, as SEQ, both ways round */
         if ((e = fm1_enc_take(ENC_KNOB4)) != 0) { int32_t v = g_tone + e; g_tone = (uint8_t)(v < 0 ? 0 : v > 16 ? 16 : v); }
         if ((e = fm1_enc_take(ENC_KNOB2)) != 0) { int32_t v = g_len + e; g_len = (uint8_t)(v < 0 ? 0 : v > 16 ? 16 : v); g_len_on = 1; }
         if ((e = fm1_enc_take(ENC_KNOB3)) != 0) { int32_t v = g_wob + e; g_wob = (uint8_t)(v < 0 ? 0 : v > 16 ? 16 : v); g_wob_on = 1; }

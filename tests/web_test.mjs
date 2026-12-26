@@ -14,7 +14,7 @@ const ok = (cond, what) => { console.log(`${what.padEnd(72)} ${cond ? "ok" : "FA
 const frame = (u) => { let s = 0; for (const b of u.slice(6)) s += b; return Uint8Array.from([0xF0, ...pack7([...u, ~s & 0xFF]), 0xF7]); };
 
 class FakeFM1 {
-  constructor(image, { identity = "FM-1_015", name = "FM-1", outName, after = "FM-1_960", loader = "ota-FM-1_900",
+  constructor(image, { identity = "FM-1_015", name = "FM-1", outName, after = pk.capy.product, loader = "ota-FM-1_900",
     unplugAt = 0, stallAt = 0, badAddr = false, noLoader = false } = {}) {
     Object.assign(this, { image, after, loader, unplugAt, stallAt, badAddr, noLoader, outName });
     this.served = this.bad = this.upgrades = this.written = this.messages = 0;
@@ -71,7 +71,7 @@ class FakeFM1 {
   }
 }
 
-async function run(dev, image, product = "FM-1_960") {
+async function run(dev, image, product = pk.capy.product) {
   const steps = [];
   try { return { id: await new Updater(dev).install(image, product, (k, a) => steps.push([k, a])), steps }; }
   catch (e) { return { code: e.code || String(e), detail: e.detail, steps }; }

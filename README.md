@@ -12,7 +12,7 @@ Capy replaces the FM-1's firmware with a small keyboard instrument made for a yo
   chords follow.
 - **Nine games that don't run out.** They make their questions up, get a little harder after five right answers
   and remember their level. A wrong answer takes nothing away.
-- **Four songs to record,** in layers, with any instrument.
+- **A recorder that loops,** in layers, with any instrument.
 - **A pond of capybaras** as the home screen.
 
 <p>
@@ -40,8 +40,8 @@ three levels gained in the games, another baby moves into the pond, up to five.
 
 ## Install
 
-Installing firmware is at your own risk. So far Capy has been installed on one FM-1, from Windows, over another
-community firmware. Installing it over M-VAVE's own firmware has not been tried yet.
+Installing firmware is at your own risk. So far this has been done on very few FM-1s: from Windows over another
+community firmware, and from the browser, probably over M-VAVE's own.
 
 **From the browser:** open **[trapperl.github.io/capy-fm1](https://trapperl.github.io/capy-fm1/)** in Chrome or Edge on a computer, connect
 the FM-1 with a USB **data** cable, switch it on, and press Install. Allow MIDI when the browser asks. Don't unplug
@@ -78,6 +78,8 @@ M-VAVE's firmware, and what to set before handing the FM-1 to a child.
 
 ## Playing
 
+![The FM-1 with a line from every control to what it does in Capy; the table below says the same](docs/controls.svg)
+
 | Control | What it does |
 | --- | --- |
 | Keys | Play notes, up to twelve at once. The screen names what is held: a note's letter, several letters, or the chord ("C MAJOR", "A MINOR", "G7"). |
@@ -91,14 +93,15 @@ M-VAVE's firmware, and what to set before handing the FM-1 to a child.
 | **ARP** | Plays the held keys one after the other, in time. |
 | **SEQ** | Each press moves on: CLICK (a metronome), then four bands (POP, BLUES, WALTZ, LULLABY), then off. A band starts with its drums alone. One of the seven lowest white keys (marked orange on the screen) picks a chord, and the bass and the chords play it until another is picked. The screen names the chord, and the keys that fit it glow. |
 | **ALGORITHM** | The speed of the click, the band, the arp and the recording (60 to 180 beats a minute). |
-| **SELECT** | Picks one of four songs, SONG 1 to SONG 4. REC, PLAY, SAVE and EDIT work on the one that shows. A song that changed is saved when you turn away from it. |
-| **REC** | Records what is played. Press it again and the recording loops. REC while it plays adds a layer, with any instrument. |
+| **SELECT** | Picks the band, as SEQ does, forwards or back. In the games it picks the game. |
+| **REC** | Records what is played. Press it again and the recording loops. REC while it plays adds a layer, with any instrument. There is one recording, and it is gone after switching off. |
 | **PLAY** | Starts and stops the recording. |
 | **EDIT** | Tap: remove the last layer. Hold for a second: erase the recording. |
-| **SAVE** | Keeps the song that shows, so it is still there after switching off. |
+| **SAVE** | Gives the capybara a yuzu. (There is nothing to save: the games remember their levels by themselves.) |
 | **SEL** | Opens the games. |
 | **HOME** | Back to the start: piano, everything switched off, and the pond. The recording is kept. |
 | **MASTER** | Volume. |
+| **EDIT held 5 s,** in the games | For grown-ups: clears the progress, so every game starts at level 1 again and one baby is left at the pond. The screen counts down; let go before the end and nothing changes. It can't be undone. |
 | **HOME held 3 s** | For grown-ups: QUIET halves the loudness, and stays on after switching off. |
 
 ## The games
@@ -137,7 +140,7 @@ the nine games are the same. What differs is what is drawn and what the twelve c
 </p>
 
 Install it the same way: pick Dino on the web page, or use `dino.fwsc` in place of `capy.fwsc`. The two share what they save, so the games'
-levels and the four songs are kept when one is installed over the other.
+levels are kept when one is installed over the other.
 
 ## Changing Capy
 

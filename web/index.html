@@ -14,7 +14,7 @@
   main, footer > div { max-width: 760px; margin: 0 auto; padding: 0 20px; }
   main { padding-block: clamp(28px, 6vw, 64px); }
   h1 { font-size: clamp(34px, 7vw, 50px); line-height: 1.05; margin: 0 0 12px; text-wrap: balance; }
-  h2 { font-size: 20px; margin: 0 0 8px; }
+  h2 { margin: 0 0 8px; }
   p { margin: 0 0 14px; max-width: 65ch; }
   a { color: inherit; }
   fieldset { border: 0; margin: 28px 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -35,6 +35,10 @@
   #status { min-height: 3.1em; margin-top: 16px; font-weight: 600; }
   #status.bad { color: #ffc2b0; }
   .help { margin-top: 28px; }
+  #controls { max-width: 1240px; margin: 0 auto; padding: 0 20px clamp(28px, 6vw, 64px); }
+  #controls h2 { font-size: clamp(26px, 5vw, 36px); line-height: 1.1; }
+  .scroll { overflow-x: auto; border-radius: 18px; }
+  .scroll img { display: block; width: 100%; min-width: 860px; height: auto; }
   details { border-top: 1px solid #ffffff2e; padding: 12px 0; }
   summary { cursor: pointer; font-weight: 600; min-height: 28px; }
   details > :not(summary) { margin-top: 10px; }
@@ -46,7 +50,8 @@
 <main>
   <h1>Install Capy on your FM-1</h1>
   <p>Connect the FM-1 to this computer with a USB data cable and switch it on. It takes a minute or two, and
-    updating works the same way. Saved songs and game levels are kept when you go between Capy and Dino.</p>
+    updating works the same way. Game levels are kept.</p>
+  <p><a href="#controls">What the buttons do</a> · <a href="https://github.com/trapperl/capy-fm1/blob/main/docs/MANUAL.md">Full instructions</a></p>
 
   <fieldset id="choice">
     <legend>Which one?</legend>
@@ -56,8 +61,7 @@
       <span><input type="radio" name="fw" id="fw-dino" value="dino"> Dino</span><small>The same, with dinosaurs</small><small id="date-dino"></small></label>
   </fieldset>
 
-  <p>Installing firmware is at your own risk. Capy has been tried on very few FM-1s so far, and not yet over
-    M-VAVE's own firmware.</p>
+  <p>Installing firmware is at your own risk. It has been tried on very few FM-1s so far.</p>
   <button id="go" disabled>Install Capy</button>
   <progress id="bar" max="100" value="0" hidden></progress>
   <p id="status" role="status">Loading…</p>
@@ -89,6 +93,15 @@
     </details>
   </div>
 </main>
+<section id="controls">
+  <h2>What the buttons do</h2>
+  <p>Dino is the same, with a diplodocus for the capybara. The
+    <a href="https://github.com/trapperl/capy-fm1/blob/main/docs/MANUAL.md">full instructions</a> have the games, the
+    band and what to set before you hand it to a child.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Diagram of the controls">
+    <img src="controls.svg" width="1440" height="900" alt="The FM-1 with a line from every control to what it does. MASTER: volume. PRESETS: picks the instrument. SELECT: picks the band, or the game. ALGORITHM: speed. OCT- and OCT+: lower or higher notes. Knobs 1 to 4: echo, length, wobble, tone. FX, ENV and LFO: echo, length and wobble on or off. SEL: opens the games. EDIT: tap to undo a layer, hold to erase. GLO: note letters, or the wave. HOME: back to the pond. SAVE: a treat for the capybara. ARP: held keys play one by one. SEQ: the click, then four bands. PLAY: starts and stops the recording. On the screen, a capybara with a yuzu on her head. REC: records, and again makes it go round. With a band on, the seven low white keys pick its chord.">
+  </div>
+</section>
 <footer><div>
   Free software, GPL-3.0, without warranty. <a href="https://github.com/trapperl/capy-fm1">Source and manual</a>.
   The updater is from <a href="https://github.com/hugelton/Felucca">Felucca</a> by Leo Kuroshita, Hügelton Instruments.
@@ -164,10 +177,10 @@ $("go").addEventListener("click", async () => {
     try { pkg = await getPackage(f); }
     catch (e) { throw new Error(`Cannot use ${f.name}: ${e.message}. Nothing was written.`); }
     lock = await navigator.wakeLock?.request("screen").catch(() => null);
-    log(`${f.name} ${pkg.product}; ports: ${[...midi.inputs.values()].map((p) => p.name).join(", ") || "none"}`);
+    log(`${f.name} ${f.version || ""} ${pkg.product}; ports: ${[...midi.inputs.values()].map((p) => p.name).join(", ") || "none"}`);
     await new Updater(midi, log).install(pkg.image, pkg.product, step);
     $("bar").value = 100;
-    say(`Done. The FM-1 now runs ${f.name}.`);
+    say(`Done. The FM-1 now runs ${f.name}${f.version ? " " + f.version : ""}.`);
   } catch (e) {
     log(String(e));
     say(ERRORS[e.code] ? ERRORS[e.code] + (e.code === "mismatch" ? e.detail : "") : e.message, true);
@@ -197,7 +210,7 @@ try {
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   list = await r.json();
   for (const f of list) {
-    if (f.date) $(`date-${f.id}`).textContent = "Updated " + new Date(f.date + "T12:00").toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
+    if (f.date) $(`date-${f.id}`).textContent = `Version ${f.version}, ` + new Date(f.date + "T12:00").toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
   }
   if (navigator.requestMIDIAccess) say("");
   else say("This browser cannot reach the FM-1. Open this page in Chrome or Edge on a computer.", true);

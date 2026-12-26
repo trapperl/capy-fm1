@@ -5,7 +5,7 @@ name: web installer
 on:
   push:
     branches: [main]
-    paths: ['web/**', '*.fwsc', 'docs/*-hello.png', 'tools/make_site.py', 'tools/fm1_install.py',
+    paths: ['web/**', '*.fwsc', 'docs/*-hello.png', 'docs/controls.svg', 'tools/make_site.py', 'tools/fm1_install.py', 'tools/fm1pkg_make.py',
             'tests/web_test.mjs', '.github/workflows/pages.yml']
   workflow_dispatch:
 

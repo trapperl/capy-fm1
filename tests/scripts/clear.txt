@@ -1,0 +1,18 @@
+# Clearing the progress (tests/clear_test.c). buttons: 3 SEL 6 EDIT
+200 keys 0x80
+300 keys 0
+1000 btndown 6
+7000 btnup 6
+8500 btn 3
+# short presses, begun on an even and on an odd millisecond
+9000 btndown 6
+9100 btnup 6
+9201 btndown 6
+9301 btnup 6
+10500 btndown 6
+12600 shot
+13500 btnup 6
+15000 btndown 6
+21000 btnup 6
+21400 shot
+29000 end

@@ -12,6 +12,9 @@ trap 'rm -rf "$tmp"' EXIT
 D=; [ "${THEME:-capy}" = dino ] && D=-DDINO=1    # (THEME=dino: the dinosaurs)
 cc -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -Wall -Wno-unused-function -DDINGHY_HOST -DAPP_VER='"bot"' $D -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host/bot/bot tests/bot.c
 bad=0
+cc -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -Wall -Wno-unused-function -DDINGHY_HOST -DAPP_VER='"test"' $D -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host/bot/clear tests/clear_test.c
+build/host/bot/clear "$tmp/clear" tests/scripts/clear.txt | grep '^CLEAR ' || bad=1
+build/host/bot/clear "$tmp/clear" tests/scripts/clear.txt | grep -q 'CLEAR 0 failed' || bad=1
 for g in 0 1 2 3 4 5 6 7 8; do
     s=build/host/bot/g$g.txt
     printf '100 keys 0x80\n150 keys 0\n300 btn 3\n' > $s

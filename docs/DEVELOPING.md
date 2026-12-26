@@ -34,8 +34,17 @@ The [web installer](https://trapperl.github.io/capy-fm1/) can install it too: "I
 
 [web/](../web) is the page, [tools/make_site.py](../tools/make_site.py) puts it together with the two packages at the
 top of the repository, and [pages.yml](../.github/workflows/pages.yml) publishes it on GitHub Pages. To give everyone
-a new version, build it, copy `build/capy.fwsc` and `build/dino.fwsc` to the top of the repository, and push to
-`main`. To try the page here:
+a new version, build it with the next number, put both packages at the top of the repository, and push to `main`:
+
+```sh
+./build.sh --release 0.5 && cp build/capy-0.5.fwsc capy.fwsc
+./build.sh --theme dino --release 0.5 && cp build/dino-0.5.fwsc dino.fwsc
+```
+
+If a control does something else now, change its words in
+[tools/make_controls.py](../tools/make_controls.py) and run it: it draws the picture of the controls.
+
+The FM-1 shows the number when it starts, and the page reads it from the package. To try the page here:
 
 ```sh
 python3 tools/make_site.py
